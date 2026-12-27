@@ -1,7 +1,7 @@
 // Copyright (C) 2026 HARDWARIO a.s.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Who pays for the game. If the folder `assets/sponsor` is missing, nothing of this is shown (see NOTICE.md).
+//! Who makes the game. If the folder `assets/sponsor` is missing, nothing of this is shown (see NOTICE.md).
 use bevy_egui::egui::{
     self, Align, ColorImage, Context, Id, Layout, Rect, Sense, TextureHandle, Ui, WidgetInfo, WidgetType, pos2, vec2,
 };
@@ -33,16 +33,16 @@ fn render(height: u32) -> Option<ColorImage> {
 
 fn logo(ctx: &Context, height: f32) -> Option<TextureHandle> {
     let height = (height * ctx.pixels_per_point()).round() as u32;
-    let id = Id::new(("sponsor", height));
+    let id = Id::new(("maker", height));
     if let Some(logo) = ctx.data(|d| d.get_temp::<Option<TextureHandle>>(id)) {
         return logo;
     }
-    let logo = render(height).map(|i| ctx.load_texture("sponsor", i, egui::TextureOptions::LINEAR));
+    let logo = render(height).map(|i| ctx.load_texture("maker", i, egui::TextureOptions::LINEAR));
     ctx.data_mut(|d| d.insert_temp(id, logo.clone()));
     logo
 }
 
-/// "Sponsored by" and the logo, which leads to the website.
+/// "Made by" and the logo, which leads to the website.
 pub fn draw(ui: &mut Ui, s: &Shared) {
     let Some(logo) = logo(ui.ctx(), HEIGHT) else { return };
     let t = s.t();
@@ -51,7 +51,7 @@ pub fn draw(ui: &mut Ui, s: &Shared) {
     let row = vec2(ui.available_width(), size.y);
     ui.allocate_ui_with_layout(row, Layout::left_to_right(Align::Center), |ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
-        ui.label(small(t.sponsored_by));
+        ui.label(small(t.made_by));
         let (r, hit) = ui.allocate_exact_size(size, Sense::click());
         hit.widget_info(|| WidgetInfo::labeled(WidgetType::Link, true, "HARDWARIO"));
         // The logo itself never changes its colours. The hand and the address show that it is a link.
@@ -70,14 +70,14 @@ pub fn draw(ui: &mut Ui, s: &Shared) {
 pub fn large(ui: &mut Ui, settings: &Settings, all: Rect) {
     const HEIGHT: f32 = 40.0;
     let Some(logo) = logo(ui.ctx(), HEIGHT) else { return };
-    let words = settings.language.texts().sponsored_by;
+    let words = settings.language.texts().made_by;
     let size = logo.size_vec2() * (HEIGHT / logo.size_vec2().y);
     let at = Rect::from_center_size(all.center_bottom() - vec2(0.0, 40.0 + HEIGHT), size);
     let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
     ui.painter().image(logo.id(), at, whole, egui::Color32::WHITE);
     let line = Rect::from_center_size(at.center_top() - vec2(0.0, HEIGHT / 2.0 + 14.0), vec2(all.width(), 24.0));
     ui.put(line, egui::Label::new(small(words)));
-    ui.interact(at, Id::new("large sponsor"), Sense::hover())
+    ui.interact(at, Id::new("large maker"), Sense::hover())
         .widget_info(|| WidgetInfo::labeled(WidgetType::Image, true, "HARDWARIO"));
 }
 

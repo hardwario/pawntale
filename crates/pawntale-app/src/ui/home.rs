@@ -8,7 +8,7 @@ use super::{
     Dialog, Screen, Shared, board_area,
     keys::{self, Act},
     look::*,
-    sound, sponsor,
+    maker, sound,
 };
 use crate::{board::Sight, files::Ask};
 
@@ -20,8 +20,8 @@ pub fn draw(root: &mut Ui, s: &mut Shared, _icons: &Icons) {
     let frame = Frame::NONE.inner_margin(Margin::symmetric(if wide { 40 } else { EDGE }, 20));
     let column = Panel::left("home").exact_size(width).resizable(false).show_separator_line(false).frame(frame);
     column.show(root, |ui| {
-        let line = Panel::bottom("sponsor").resizable(false).show_separator_line(false).frame(Frame::NONE);
-        line.show(ui, |ui| sponsor::draw(ui, s));
+        let line = Panel::bottom("maker").resizable(false).show_separator_line(false).frame(Frame::NONE);
+        line.show(ui, |ui| maker::draw(ui, s));
         egui::ScrollArea::vertical().show(ui, |ui| {
             row(
                 ui,

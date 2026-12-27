@@ -1,5 +1,9 @@
 # Changes
 
+## 1.1.1
+
+- The first screen, the installer and the website say "Made by HARDWARIO". The game itself is the same as 1.1.0, and both versions play together
+
 ## 1.1.0
 
 - Games over the internet use only one server, run by HARDWARIO in Frankfurt. No other company's servers take part any more, and the setting for another relay is gone

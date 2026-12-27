@@ -10,7 +10,7 @@ Pawntale is a free, open-source chess game for the desktop that a child can star
 
 ## What success means
 
-A great open-source game with a good reputation (D-033). A paid version on Steam may bring modest side income later. Income does not drive the plan.
+A great open-source game with a good reputation (D-033). It is free, and it does not have to earn anything.
 
 ## Who it is for
 
@@ -139,11 +139,10 @@ If their needs conflict, the first screen serves families and friends. Professio
 
 - **Code:** GPL-3.0 or later for everything (D-034, D-036). Anyone may use, change and sell it, but whoever distributes a version must also provide its source code.
 - **Artwork:** our own characters and animations under CC BY 4.0. **Name and logo:** reserved (D-024).
-- **Owner:** HARDWARIO a.s. holds the copyright and the name (D-052). It hosts the repository, signs the releases, owns the domain (D-048) and runs the relay (D-029). The first screen names it as the sponsor (D-049).
+- **Owner:** HARDWARIO a.s. holds the copyright and the name (D-052). It hosts the repository, signs the releases, owns the domain (D-048) and runs the relay (D-029). The first screen names it as the maker (D-064).
 - **Contributors** keep their copyright. They sign off their commits (D-025).
-- **Channels:** GitHub first. A paid Steam version may follow once dramatic mode works (D-032).
+- **Channels:** GitHub and the website. There will be no version on Steam (D-065).
 - **What this gives up:** Apple's App Store, including iPad, is doubtful with GPL code. Going back would mean replacing the GPL parts and getting the agreement of every contributor.
-- **To check before Steam:** whether Steam's own library, which is not open source, may be combined with GPL code. The simple way is to publish without it (T-034).
 
 ## Main risks
 
@@ -159,7 +158,7 @@ If their needs conflict, the first screen serves families and friends. Professio
 
 ## Not planned
 
-Accounts, rankings, public matchmaking, advertising (apart from the one line that names the sponsor, D-049), tracking, a browser version, iPad. Each can be reconsidered later.
+Accounts, rankings, public matchmaking, advertising (apart from the one line that names the maker, D-064), tracking, a browser version, iPad. Each can be reconsidered later.
 
 ## Facts checked on 2026-12-25
 

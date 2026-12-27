@@ -64,10 +64,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .next.open { grid-template-rows: 1fr; }
 .next p { grid-area: 1 / 1; overflow: hidden; min-height: 0; font-size: 1rem; max-width: 44ch; }
 .next p strong { display: block; color: var(--gold); padding-top: 1rem; }
-.sponsor { display: inline-flex; align-items: center; gap: .7rem; font-size: 1rem; color: var(--muted); text-decoration: none; }
-.sponsor:hover { color: var(--text); }
-.hero .sponsor { position: absolute; left: var(--side); bottom: 1.9rem; }
-.sponsor img { height: 2rem; width: auto; }
+.maker { display: inline-flex; align-items: center; gap: .7rem; font-size: 1rem; color: var(--muted); text-decoration: none; }
+.maker:hover { color: var(--text); }
+.hero .maker { position: absolute; left: var(--side); bottom: 1.9rem; }
+.maker img { height: 2rem; width: auto; }
 .pause { position: absolute; right: var(--side); bottom: 1.8rem; width: 2.75rem; height: 2.75rem; padding: .7rem; border-radius: 50%; background: rgb(20 33 58 / .75); }
 .pause:hover { background: var(--panel); }
 .pause svg { fill: currentColor; }
@@ -80,7 +80,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .hero .film { inset: auto 0 3.5rem; height: auto; aspect-ratio: 3 / 4; mask-image: linear-gradient(transparent, #000 22%); }
   .hero::before { background: linear-gradient(0deg, var(--deep) 3.5rem, transparent 8rem); }
   .words { max-width: 34rem; }
-  .hero .sponsor { bottom: 1.2rem; }
+  .hero .maker { bottom: 1.2rem; }
   .pause { bottom: 1rem; }
 }
 
@@ -346,15 +346,15 @@ footer { background: var(--deep); }
 .finale { position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: center; min-height: clamp(26rem, 40vw, 42rem); padding: 4.5rem var(--side) 6rem; }
 .finale > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 0; z-index: -2; }
 .finale::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--night) 6%, rgb(20 33 58 / .86) 34%, transparent 58%), linear-gradient(0deg, var(--deep), transparent 38%); }
-.patron { --space: 2.4rem; max-width: 27rem; display: grid; justify-items: start; }
+.company { --space: 2.4rem; max-width: 27rem; display: grid; justify-items: start; }
 /* The same visible distance everywhere: from the letters to the logo and to the button, not from their boxes. */
-.patron > a:not(.visit) { margin-top: calc(var(--space) - .31rem); }
-.patron .by { margin-top: calc(var(--space) - .355rem); }
-.patron p:first-child { font: 800 1.7rem/1 Bricolage, sans-serif; }
-.patron img { height: clamp(3.6rem, 5.6vw, 5.4rem); width: auto; }
-.patron .visit { display: inline-flex; align-items: center; gap: .6rem; margin-top: calc(var(--space) - .495rem); font-weight: 700; text-decoration: none; border: 2px solid var(--text); border-radius: 12px; padding: .75rem 1.3rem; transition: background .15s, color .15s; }
-.patron .visit svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.patron .visit:hover { background: var(--text); color: var(--night); }
+.company > a:not(.visit) { margin-top: calc(var(--space) - .31rem); }
+.company .by { margin-top: calc(var(--space) - .355rem); }
+.company p:first-child { font: 800 1.7rem/1 Bricolage, sans-serif; }
+.company img { height: clamp(3.6rem, 5.6vw, 5.4rem); width: auto; }
+.company .visit { display: inline-flex; align-items: center; gap: .6rem; margin-top: calc(var(--space) - .495rem); font-weight: 700; text-decoration: none; border: 2px solid var(--text); border-radius: 12px; padding: .75rem 1.3rem; transition: background .15s, color .15s; }
+.company .visit svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.company .visit:hover { background: var(--text); color: var(--night); }
 .last { max-width: 76rem; box-sizing: content-box; margin-inline: auto; padding: 1rem var(--side) 3.5rem; display: grid; grid-template-columns: 6fr 3fr 5fr; gap: 2.4rem 4rem; font-size: 1rem; color: var(--muted); }
 .last .name { margin-bottom: 1rem; font-size: 1.8rem; }
 .last p { max-width: 34ch; margin-top: .5rem; }

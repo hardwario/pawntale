@@ -5,7 +5,7 @@
 use bevy::prelude::Color;
 use bevy_egui::egui::{self, Color32, Frame, Margin, Sense, Slider, Stroke, Ui, vec2};
 
-use super::{Shared, cover, look::*, sound, sponsor, top_bar};
+use super::{Shared, cover, look::*, maker, sound, top_bar};
 use crate::{
     board::sample,
     files::Ask,
@@ -171,7 +171,7 @@ fn right(ui: &mut Ui, s: &mut Shared) {
         ui.label(text(format!("Pawntale {}", env!("CARGO_PKG_VERSION"))));
         ui.label(small(t.about_more));
         ui.label(small(t.about_thanks));
-        sponsor::draw(ui, s);
+        maker::draw(ui, s);
     });
 }
 

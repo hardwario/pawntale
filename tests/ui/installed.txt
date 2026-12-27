@@ -3,7 +3,7 @@
 size 640 560
 wait 3
 shot home
-expect @sponsored_by
+expect @made_by
 click @next_to_me
 expect @to_move_white
 square e2 e4

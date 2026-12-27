@@ -1,4 +1,4 @@
-# The picture at the left of the Windows installer: a pawn waits for the queen. Room for the name above and the sponsor below.
+# The picture at the left of the Windows installer: a pawn waits for the queen. Room for the name above and the maker below.
 size 1100 1570
 set turn_board false
 set captures Full

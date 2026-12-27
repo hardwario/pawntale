@@ -154,7 +154,6 @@ def about(t: dict, known: dict) -> str:
         "sameAs": [REPOSITORY],
         "author": {"@id": company["@id"]},
         "publisher": {"@id": company["@id"]},
-        "sponsor": {"@id": company["@id"]},
     }
     film = {
         "@type": "VideoObject",
@@ -189,7 +188,7 @@ def for_assistants(t: dict, known: dict) -> str:
 
 > {t["description"]}
 
-Version {known["version"]}, published on {known["date"]}. Free software under the GNU GPL, version 3 or later. Made and sponsored by [HARDWARIO](https://www.hardwario.com/). In English and Czech.
+Version {known["version"]}, published on {known["date"]}. Free software under the GNU GPL, version 3 or later. Made by [HARDWARIO](https://www.hardwario.com/). In English and Czech.
 
 ## Ways to play
 

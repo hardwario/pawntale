@@ -21,14 +21,14 @@ Last update: 2026-12-27. The vision is in [VISION.md](VISION.md).
 | M4 | Serious player, v0.3 | Computer opponent, analysis, library, editor |
 | M5 | Dramatic mode, v0.4 | 11 animations and the checkmate finale |
 | M6 | Release 1.0 | Signed installers, accessibility |
-| M7 | Steam | Paid version, if the licence check allows it |
+| M7 | More to play with | More piece sets. There will be no version on Steam (D-065) |
 
 ## Tasks ongoing
 
 | No. | Task | Milestone | Note |
 |---|---|---|---|
 | T-038 | Secure the name Pawntale: GitHub, crates.io, domains | M0 | GitHub is done: `hardwario/pawntale` (D-048). The owner bought `pawntale.org` on 2026-12-27, and it is in the Cloudflare account of HARDWARIO, with our website (T-059). The relay has its name there, too (T-030). crates.io is optional, because we publish no library |
-| T-011 | Prototype: two computers find each other on a network without internet, then connect over the internet. Check whether discovery can carry a player name | M1 | Works on one Mac, and between two separate Linux systems in containers. On 2026-12-27 the owner played on a Mac against a person on a real computer with Linux Mint, on the same network. Still to test: two different networks, Windows |
+| T-011 | Prototype: two computers find each other on a network without internet, then connect over the internet. Check whether discovery can carry a player name | M1 | Works on one Mac, and between two separate Linux systems in containers. On 2026-12-27 the owner played on a Mac against a person on a real computer with Linux Mint, on the same network. Still to test: two different networks, which the owner plans for 2026-12-28. Nobody can test Windows against another computer at the moment |
 | T-021 | Play nearby (local network) | M3 | Finding each other, inviting, playing, rematch and lost connection work between two copies on one Mac. Between two Linux systems, a whole evening works, also without internet and with a VPN. A Mac and a computer with Linux Mint played a real game at the owner's home on 2026-12-27. Still to test: Windows (T-011) |
 | T-022 | Play over the internet: link, QR code, remembered players | M3 | Works between two copies on one Mac, directly and through a relay. Still to test: two different networks (T-011) |
 
@@ -36,8 +36,9 @@ Last update: 2026-12-27. The vision is in [VISION.md](VISION.md).
 
 | No. | Task | Milestone | Depends on |
 |---|---|---|---|
-| T-031 | Prepare the Steam version | M7 | D-047 |
 | T-043 | More piece sets. The vision promises them, and there is only one so far | M7 | T-040 |
+| T-071 | Tell people about the game: Rust, Bevy and chess communities, and the channels of HARDWARIO. The owner wants to do it in January 2027 | M7 | T-022 |
+| T-072 | A second server, so that a failure of the first one does not stop games over the internet. Only if many people play | M7 | T-071 |
 
 ## Tasks done
 
@@ -101,6 +102,9 @@ Last update: 2026-12-27. The vision is in [VISION.md](VISION.md).
 | T-066 | "Copyright (C) 2026 HARDWARIO a.s." and the licence in every source file, in the programs and on the website (D-063). `tools/licence-lines.sh` checks that new files have it | 2026-12-27 |
 | T-067 | Version 1.1.0, signed and [published](https://github.com/hardwario/pawntale/releases/tag/v1.1.0): only our own server for games over the internet, friends who are online, the privacy page, the licences of all libraries, and a Windows installer that looks like the game. The website offers it | 2026-12-27 |
 | T-068 | The test of the Windows installer waits until a page is drawn. It once read a page too early and reported a checkbox without a text, which was there a moment later | 2026-12-27 |
+| T-069 | "Made by HARDWARIO" instead of "Sponsored by": in the game, in the Windows installer and on the website (D-064) | 2026-12-27 |
+| T-070 | Version 1.1.1, signed and [published](https://github.com/hardwario/pawntale/releases/tag/v1.1.1), with T-069 | 2026-12-27 |
+| T-031 | Dropped: the Steam version (D-065) | 2026-12-27 |
 | T-012 | Installable packages for Windows, Linux and macOS, including Stockfish. All are built, installed and used on GitHub, on real Windows, macOS and Linux systems. The owner installed 1.0.0 on a Czech Windows computer with a graphics card and speakers, and confirmed that the 3D board and the sound are smooth | 2026-12-27 |
 | T-026 | Computer opponent: our own beginner levels, Stockfish for the stronger ones. Ten levels, and each one beats the one below it in most games. The owner tested the first levels with beginners and found them good. To consider later: with ten minutes on the clock, level 10 thinks for about 35 seconds about its first move | 2026-12-27 |
 | T-030 | Our own relay at `relay.pawntale.org`, on a server of HARDWARIO in Frankfurt (D-029), see [relay](../relay/README.md). It starts by itself, renews its certificate, and its log has no addresses of players and goes back 14 days at most. It is the only server that the game uses (D-061). It comes with the next version | 2026-12-27 |
@@ -222,7 +226,7 @@ Last update: 2026-12-27. The vision is in [VISION.md](VISION.md).
 
 | No. | Question | Recommendation | Why | Needed by |
 |---|---|---|---|---|
-| D-047 | Do we publish on Steam without Steam's own library? | Yes: no achievements, no friends list and no Steam overlay features of our own. Before publishing, let a lawyer read the agreement for publishers | Valve says that its library cannot be combined with GPL code, and part of ours comes from other authors (shakmaty, pgn-reader), so our own permission is not enough. Our invitations work without Steam | T-031 |
+| – | None at the moment | | | |
 
 ## Decisions done
 
@@ -260,7 +264,7 @@ Made on 2026-12-25, unless a line says otherwise. D-001 to D-012 come from the o
 | D-028 | Animations never delay the clock. They can be skipped and are off by default in fast games. The part about the clock is replaced by D-057 |
 | D-030 | Who owns the project. **Replaced by D-048 and D-052** |
 | D-031 | English and Czech from the start, prepared for more |
-| D-032 | GitHub first, then possibly a paid Steam version after dramatic mode works |
+| D-032 | GitHub first, then possibly a paid Steam version after dramatic mode works. **Replaced by D-065** |
 | D-033 | Success means a great open-source game. Side income is welcome but does not drive the plan |
 | D-034 | GPL-3.0 for all our code. Replaces D-001 |
 | D-035 | Our own game format is one file with the complete PGN inside, plus optional chat, replay settings and theme |
@@ -276,19 +280,21 @@ Made on 2026-12-25, unless a line says otherwise. D-001 to D-012 come from the o
 | D-045 | Gold means "to move". The player to move has a gold outline, a gold label ("White to move") and a gold clock |
 | D-046 | Releases are signed with the accounts that HARDWARIO already has, for Windows and macOS. Decided on 2026-12-26 |
 | D-048 | HARDWARIO a.s. publishes Pawntale. The repository is in its GitHub account, it signs the releases and owns the domain, and it may run a relay (D-029). It is therefore the publisher in the installation packages, and the identifier is `com.hardwario.pawntale`. Decided on 2026-12-26 |
-| D-049 | The first screen says "Sponsored by" with the HARDWARIO logo, which leads to its website. The same line is in the settings. The logo is a trademark, so it is a separate file that changed versions have to delete ([NOTICE](../NOTICE.md)). Decided on 2026-12-26 |
+| D-049 | The first screen says "Sponsored by" with the HARDWARIO logo, which leads to its website. The same line is in the settings. The logo is a trademark, so it is a separate file that changed versions have to delete ([NOTICE](../NOTICE.md)). Decided on 2026-12-26. The words are now those of D-064 |
 | D-050 | The whole game can be controlled with the keyboard, and a visible button shows the shortcuts. Decided on 2026-12-26. Single letters can be switched off, because they get in the way of voice control |
 | D-051 | The repository is public from 2026-12-26. Before that, writing to it was limited to the administrators, and `main` and the release tags were protected. Decided on 2026-12-26 |
 | D-052 | Pawntale belongs to HARDWARIO a.s., with the copyright and the name. People outside HARDWARIO keep the copyright to what they contribute (D-025), and the licence stays the same (D-034) |
 | D-053 | A person has to approve every signing on GitHub, as in the other apps of HARDWARIO. Set up on 2026-12-26, the owner can still change it |
 | D-054 | The first release is 1.0.0. The relay of HARDWARIO (D-029) is not there yet, so it starts with the public relays of iroh. Decided on 2026-12-26 |
 | D-055 | The game has background music for concentration and richer sound effects. Players switch them on and off separately, and the music stays well below the effects. Both are part of 1.0.0. Decided on 2026-12-26 |
-| D-056 | The game begins with its name and "Sponsored by" with the HARDWARIO logo while the rest is loaded. Decided on 2026-12-26 |
+| D-056 | The game begins with its name and "Sponsored by" with the HARDWARIO logo while the rest is loaded. Decided on 2026-12-26. The words are now those of D-064 |
 | D-057 | The time of a dramatic scene does not count. The next player's clock starts when the scene of the last move is over or skipped, after 8 seconds at the latest. Watching a scene again costs time as usual. Replaces the first part of D-028. Decided on 2026-12-27 |
-| D-058 | The game has a website at `pawntale.org`, in the Cloudflare account of HARDWARIO: recognition of the system, a download with one click, animations, the main features, and "Sponsored by HARDWARIO". Decided on 2026-12-27 |
-| D-059 | The Windows installer shows a scene from the game, our icon and the sponsor instead of the pictures of NSIS. In the version after 1.0.1. Decided on 2026-12-27 |
+| D-058 | The game has a website at `pawntale.org`, in the Cloudflare account of HARDWARIO: recognition of the system, a download with one click, animations, the main features, and "Sponsored by HARDWARIO". Decided on 2026-12-27. The words are now those of D-064 |
+| D-059 | The Windows installer shows a scene from the game, our icon and the sponsor instead of the pictures of NSIS. In the version after 1.0.1. Decided on 2026-12-27. The words are now those of D-064 |
 | D-029 | The game uses a relay of HARDWARIO, `relay.pawntale.org`, on a droplet at DigitalOcean with 1 processor and 2 GB of memory. Decided on 2026-12-27. The public relays of iroh were to be the backup, until D-061 |
 | D-061 | Only our own server for games over the internet: no public relays, no lookup server of the makers of iroh, no public name servers, and no setting for another relay. So version 1.0.1 and the next one cannot play with each other over the internet, and if our relay is down, nobody can start a game there. Decided on 2026-12-27 |
 | D-062 | No logos of Windows and macOS on the website, only our own sign for a download. Apple and Microsoft do not allow their logos there without a contract. Their names in words are fine. Decided on 2026-12-27 |
 | D-063 | The copyright line is "Copyright (C) 2026 HARDWARIO a.s." everywhere. The public history begins with version 1.1.0, and 1.0.0 and 1.0.1 are no longer offered. Decided on 2026-12-27 |
+| D-064 | The game, the installer and the website say "Made by HARDWARIO", in Czech "Vytvořilo HARDWARIO", because it is a project of HARDWARIO (D-052). Decided on 2026-12-27 |
+| D-065 | No version on Steam. Replaces D-032 and answers D-047, the question whether to publish there without Steam's own library. Decided on 2026-12-27 |
 | D-060 | What we tell players about privacy: a page on the website, in English and Czech, that says who learns what and for how long. The owner approved the words for HARDWARIO on 2026-12-27. The data processing agreements with DigitalOcean and Cloudflare are part of their terms |

@@ -19,7 +19,7 @@ WORK = ROOT / "target/installer"
 SCALE = 3
 LOGO = ROOT / "assets/sponsor/hardwario-logo-white.svg"
 NAVY, GOLD, INK, WHITE = (20, 33, 58), (255, 194, 71), (20, 33, 58), (255, 255, 255)
-SPONSORED = {"English": "Sponsored by", "Czech": "Sponzoruje"}
+MADE = {"English": "Made by", "Czech": "Vytvořilo"}
 
 
 def font(file, size, **axes):
@@ -76,7 +76,7 @@ def side(shot):
 
 
 shot = scene()
-for language, words in SPONSORED.items():
+for language, words in MADE.items():
     p = side(shot)
     if LOGO.exists():  # Changed versions of the game have to delete it, see NOTICE.md.
         write(p, (15, 264), words, font("Figtree-var.ttf", 12, wght=500), (214, 224, 240))

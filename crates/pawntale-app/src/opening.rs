@@ -28,7 +28,7 @@ use crate::{
     camera::BoardCamera,
     drama::{self, Actor, Theatre},
     settings::Settings,
-    ui::{self, look::*, sponsor},
+    ui::{self, look::*, maker},
 };
 
 /// Long enough to read it, but a key or a click ends it earlier.
@@ -167,7 +167,7 @@ fn draw(mut contexts: EguiContexts, opening: Res<Opening>, settings: Res<Setting
             let at = Rect::from_center_size(words.center_bottom() + vec2(0.0, 24.0), vec2(24.0, 24.0));
             ui.put(at, Spinner::new().size(24.0).color(MUTED));
         }
-        sponsor::large(ui, &settings, all);
+        maker::large(ui, &settings, all);
     });
     Ok(())
 }

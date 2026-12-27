@@ -6,4 +6,4 @@ HARDWARIO allows everybody to copy and pass on these files unchanged, as part of
 Pawntale. Nothing else is allowed without asking HARDWARIO: https://www.hardwario.com
 
 If you publish a changed version of Pawntale, please delete this folder. The game
-works without it, and the words "Sponsored by" disappear together with the logo.
+works without it, and the words "Made by" disappear together with the logo.

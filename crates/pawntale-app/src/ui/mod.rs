@@ -12,10 +12,10 @@ mod invite;
 pub mod keys;
 mod library;
 pub mod look;
+pub mod maker;
 mod moves;
 mod settings;
 mod sound;
-pub mod sponsor;
 mod study;
 
 use std::time::Duration;

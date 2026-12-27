@@ -2,7 +2,7 @@
 size 1280 800
 wait 20
 shot home
-expect @sponsored_by
+expect @made_by
 click "HARDWARIO"
 wait 5
 expect-opened "https://www.hardwario.com/"

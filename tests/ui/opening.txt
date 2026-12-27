@@ -2,7 +2,7 @@
 opening
 shot opening
 expect "Pawntale"
-expect @sponsored_by
+expect @made_by
 expect "HARDWARIO"
 wait 60
 shot home

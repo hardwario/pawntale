@@ -84,7 +84,7 @@ texts! {
     cancel: "Cancel", "Zrušit";
     done: "Done", "Hotovo";
     ok: "OK", "OK";
-    sponsored_by: "Sponsored by", "Sponzoruje";
+    made_by: "Made by", "Vytvořilo";
 
     // The keyboard
     keys: "Keys", "Klávesy";
