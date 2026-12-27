@@ -1,0 +1,10 @@
+# Jonas has only opened the app and is still invited, because the settings allow it.
+set name Ema
+set side White
+set visible_nearby true
+real-time
+click @nearby
+until "Jonas" 25
+click @invite
+until @resign 40
+expect @chat_with

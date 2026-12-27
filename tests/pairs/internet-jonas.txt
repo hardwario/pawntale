@@ -1,0 +1,40 @@
+# A child: only phrases, and always through a relay.
+set name Jonas
+set child true
+set visible_nearby false
+real-time
+click @far_away
+until @relay_note 10
+click @paste_code
+type "not a code"
+until @bad_code 5
+shot bad-code
+key Backspace Backspace Backspace Backspace Backspace Backspace Backspace Backspace Backspace Backspace
+paste-file ../invitation.txt
+wait 5
+click @join
+until @accept 40
+wait 12
+shot joined
+click @accept
+until @chat_with 20
+settle
+square e2 e4
+until-moves 2 20
+click @phrases
+wait 12
+click @phrase_3
+wait 10
+settle
+click @take_back
+until @take_back_declined 20
+settle
+square e4 d5
+until @left_game 30
+shot left
+click @home
+until @invites_you 40
+wait 12
+shot called
+click @decline
+wait 60

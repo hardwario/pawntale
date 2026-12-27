@@ -1,0 +1,32 @@
+# A game from the first move to a checkmate, the result, the replay and the library.
+size 1280 800
+wait 20
+click @next_to_me
+wait 5
+moves e4 e5 Qh5 Nc6 Bc4 Nf6
+settle
+shot before-mate
+square h5 f7
+settle
+expect-moves e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#
+expect @rematch
+shot result
+click @look_at_game
+settle
+shot study-start
+expect-at 0
+click @play
+until-at 7 20
+settle
+expect-board
+click @previous
+click @previous
+click @previous
+settle
+square f1 b5
+settle
+shot variation
+click @home
+click @my_games
+wait 30
+shot library

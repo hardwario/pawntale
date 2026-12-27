@@ -1,0 +1,8 @@
+# The same line endings on every system. The shell scripts run in Linux containers and need this.
+* text=auto eol=lf
+*.bmp binary
+*.glb binary
+*.icns binary
+*.ico binary
+*.png binary
+*.ttf binary

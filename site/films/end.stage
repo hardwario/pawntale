@@ -1,0 +1,17 @@
+# The last picture of the page: after checkmate, the king sits down without his crown. Room for text at the left.
+size 2400 1000
+set turn_board false
+set captures Full
+wait 20
+click @next_to_me
+wait 5
+click "3D"
+settle
+actors
+moves e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5 Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7 Nxd7 Qb8 Nxb8
+settle
+bare 1000 0 1400 1000
+wait 20
+moves Rd8
+wait 95
+shot end

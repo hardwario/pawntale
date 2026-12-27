@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+Comment={{comment}}
+Comment[cs]=Šachy, které ožijí
+Exec={{exec}} %f
+Icon={{icon}}
+Terminal=false
+Categories={{categories}}
+MimeType=application/x-pawntale;application/vnd.chess-pgn;application/x-chess-pgn;

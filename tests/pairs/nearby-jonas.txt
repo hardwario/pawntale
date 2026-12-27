@@ -1,0 +1,64 @@
+set name Jonas
+set visible_nearby true
+set language Czech
+wait 5
+real-time
+click @far_away
+until "Ema" 25
+until @accept 30
+wait 15
+shot invited
+click @accept
+until-moves 1 25
+wait 15
+shot first-move
+settle
+square e7 e5
+until "Hi Jonas" 20
+click @message
+type "Hello Ema"
+key Enter
+click "👍"
+click "👋"
+until-moves 3 20
+expect-moves e4 e5 Nf3
+settle
+square b8 a6
+until-moves 4 5
+click @take_back
+wait 5
+until-moves 3 5
+until-gone @waiting_take_back 20
+expect-moves e4 e5 Nf3
+click @message
+type "Again"
+key Enter
+wait 20
+settle
+square b8 c6
+until-moves 5 20
+until @decline 10
+shot draw-offer
+click @decline
+wait 10
+settle
+square a7 a6
+until @rematch 20
+shot won
+until "Ema" 20
+until @wants_rematch 20
+click @rematch
+until-gone @rematch 20
+settle
+square d2 d4
+until-moves 2 20
+expect-moves d4 d5
+settle
+square c2 c4
+wait 100
+click @home
+wait 5
+shot leaving
+click @leave
+wait 20
+expect @who_plays

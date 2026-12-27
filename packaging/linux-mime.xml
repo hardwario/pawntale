@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tells the desktop what .pawntale files are. PGN files are already known to it. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+    <mime-type type="application/x-pawntale">
+        <comment>Pawntale game</comment>
+        <comment xml:lang="cs">Partie Pawntale</comment>
+        <sub-class-of type="application/json"/>
+        <icon name="pawntale"/>
+        <glob pattern="*.pawntale"/>
+    </mime-type>
+</mime-info>

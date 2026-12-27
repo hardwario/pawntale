@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "pawntale-site",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-20",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "pawntale.org", "custom_domain": true }],
+  "assets": {
+    "directory": "../target/site/out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/films/*"]
+  }
+}

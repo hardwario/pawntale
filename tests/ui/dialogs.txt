@@ -1,0 +1,48 @@
+# Every screen and every small window once.
+size 1280 800
+wait 20
+hold @change
+wait 5
+shot options
+click @own_time
+wait 5
+shot options-own-time
+click @done
+click @computer
+wait 5
+shot computer
+click @cancel
+click @settings
+wait 5
+shot settings
+focus @set_privacy
+wait 5
+click @set_privacy
+wait 5
+expect-opened "https://pawntale.org/"
+click @home
+click @new_study
+settle
+shot editor
+click @clear_board
+wait 4
+expect @play_position
+shot editor-problem
+click @starting_position
+click @home
+click @my_games
+wait 20
+shot library-empty
+click @home
+click @next_to_me
+wait 5
+click @resign
+wait 5
+shot resign
+click @cancel
+square e2 e4
+settle
+click @offer_draw
+shot draw-offer
+click @accept
+expect @rematch

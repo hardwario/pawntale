@@ -1,0 +1,7 @@
+real-time
+set name Ema
+click @nearby
+wait 5
+expect-not @nobody_here
+until @nobody_here 30
+shot alone

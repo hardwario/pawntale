@@ -1,0 +1,104 @@
+# Copyright (C) 2026 HARDWARIO a.s.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Runs for every change: the same checks as tools/check.sh and tools/check-ui.sh.
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rules:
+    name: Format, licences and sign-off
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # GitHub's own merge commit is not signed off, so look at what the author has written.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: cargo fmt --all --check
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: cargo-deny@0.22.3
+      - run: cargo deny --locked check -A license-exception-not-encountered -A unused-wrapper
+      - run: tools/licence-lines.sh
+      - run: tools/sign-off.sh
+
+  code:
+    name: Code on ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Libraries for Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libasound2-dev libudev-dev libwayland-dev
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # A failed test does not make the libraries worse, and compiling them takes most of the time.
+          cache-on-failure: true
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+        env:
+          # macOS blocks the local network until somebody allows it, but not for root. The players in our tests need it to
+          # find each other.
+          CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER: sudo -E
+
+  # Every script from tests/ui and two copies that play with each other. Linux has a graphics driver that works without a
+  # graphics card, but it is slow. So the scripts are spread over four computers.
+  app:
+    name: Use the app, part ${{ matrix.part }} of 4
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Libraries for Linux
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libasound2-dev libudev-dev libwayland-dev \
+            libxkbcommon-x11-0 libvulkan1 mesa-vulkan-drivers xvfb
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: app
+          save-if: ${{ matrix.part == 1 }}
+          cache-on-failure: true
+      - run: cargo build --locked -p pawntale-app
+      - name: Use the app
+        run: |
+          mapfile -t names < <(find tests/ui -name '*.txt' | sort | awk -v part="$PART" 'NR % 4 == part % 4' | sed 's|^tests/||; s|\.txt$||')
+          [ "$PART" != 4 ] || names+=(pairs/nearby)
+          xvfb-run -a -s "-screen 0 1280x800x24" tools/check-ui.sh "${names[@]}"
+        env:
+          PART: ${{ matrix.part }}
+          JOBS: 1
+          LIMIT: 900
+          PAWNTALE_PATIENCE: 6
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures-${{ matrix.part }}
+          path: target/ui
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,9 @@
+The HARDWARIO name and logo belong to HARDWARIO a.s., the company behind Pawntale.
+All rights reserved. They are not covered by the licences of the code and of the
+other artwork.
+
+HARDWARIO allows everybody to copy and pass on these files unchanged, as part of
+Pawntale. Nothing else is allowed without asking HARDWARIO: https://www.hardwario.com
+
+If you publish a changed version of Pawntale, please delete this folder. The game
+works without it, and the words "Sponsored by" disappear together with the logo.

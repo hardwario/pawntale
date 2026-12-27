@@ -1,0 +1,21 @@
+[package]
+name = "pawntale-core"
+description = "Game state, clocks, notation and files of Pawntale"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+jiff = { version = "1.1.1", features = ["serde"] }
+pgn-reader = "0.30.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+shakmaty = "0.31.0"

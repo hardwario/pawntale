@@ -1,0 +1,79 @@
+# Two copies of the app on the same local network. Ema invites Jonas.
+set name Ema
+set side White
+set visible_nearby true
+real-time
+shot home
+click @nearby
+until "Jonas" 25
+expect @ready_to_play
+shot nearby
+click @invite
+until @resign 25
+expect @chat_with
+shot started
+
+# A move, chat in both directions, and a declined draw offer.
+settle
+square e2 e4
+until-moves 2 20
+expect-moves e4 e5
+click @phrases
+wait 15
+shot phrases
+click @phrase_1
+wait 5
+click @message
+type "Hi Jonas!"
+key Enter
+click "🎉"
+until "Hello Ema" 20
+shot chat
+point "🤔"
+wait 15
+shot pointer-on-emoji
+focus @block
+wait 5
+shot keyboard-on-block
+settle
+square g1 f3
+until @asks_take_back 20
+wait 10
+shot take-back
+click @accept
+until-gone @asks_take_back 5
+until "Again" 20
+expect-moves e4 e5 Nf3
+settle
+expect-board
+until-moves 4 20
+expect-moves e4 e5 Nf3 Nc6
+click @offer_draw
+wait 5
+shot offered
+settle
+square f1 b5
+until @draw_declined 20
+until-moves 6 20
+click @resign
+wait 12
+click @resign 1
+until @rematch 10
+shot resigned
+
+# The rematch swaps the colours.
+click @rematch
+until-gone @rematch 20
+until-moves 1 20
+expect-moves d4
+wait 40
+shot rematch
+settle
+square d7 d5
+until-moves 3 20
+click @block
+wait 5
+shot block
+click @cancel
+until @left_game 30
+shot left

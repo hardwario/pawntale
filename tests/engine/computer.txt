@@ -1,0 +1,26 @@
+# Playing against the computer and asking it for help. Needs Stockfish (PAWNTALE_ENGINE).
+size 1280 800
+set side White
+set level 2
+real-time
+wait 10
+click @computer
+wait 12
+shot choice
+click @start_game
+until @resign 5
+settle
+square e2 e4
+until-moves 2 25
+settle
+click @hint
+wait 400
+shot hint
+settle
+click @take_back
+settle
+click @resign
+wait 12
+click @resign 1
+until @rematch 5
+shot result

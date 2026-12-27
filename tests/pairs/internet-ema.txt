@@ -1,0 +1,38 @@
+# A game over the internet with an invitation. Needs a connection, and uses our relay.
+set name Ema
+set side Black
+set visible_nearby false
+set language Czech
+real-time
+click @far_away
+until @create_invitation 10
+click @create_invitation
+until @copy 25
+save-invitation ../invitation.txt
+shot invitation
+until @chat_with 40
+until-moves 1 20
+settle
+square d7 d5
+until @phrase_3 20
+expect @phrases_only
+shot child
+until @asks_take_back 20
+wait 5
+click @decline
+until-moves 3 20
+click @home
+wait 5
+click @leave
+wait 20
+# Jonas is remembered and can be invited again without a code.
+click @far_away
+until @played_before 5
+# He is not on our network, so this comes over the internet.
+until @online 25
+shot remembered
+click @invite
+until @calling 5
+shot calling
+until @declined 30
+shot declined

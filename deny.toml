@@ -1,0 +1,59 @@
+# The automatic licence check: `cargo deny check`. Pawntale is GPL-3.0-or-later, so every library
+# must have a licence that the GPL accepts.
+
+[graph]
+# The systems we publish for.
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-gnu",
+    "x86_64-pc-windows-msvc",
+]
+
+[advisories]
+ignore = [
+    # Only on Linux, only for screen readers: another program of the same user could cut the game off from them.
+    # The first good version is zbus 6.9, and accesskit_unix (0.24.2 on 2026-12-27) still needs zbus 5.
+    "RUSTSEC-2026-0724",
+]
+
+[licenses]
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "GPL-3.0-or-later",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+# All of these are accepted, whether a library uses them today or not.
+unused-allowed-license = "allow"
+exceptions = [
+    # Data, not code: fonts, and the lists of certificate authorities for secure connections.
+    { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
+    { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+    { crate = "webpki-root-certs", allow = ["CDLA-Permissive-2.0"] },
+]
+
+[bans]
+# Bevy brings many libraries, and some of them twice. We cannot change that.
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+# Rules, network and engine must stay independent of graphics (see "Structure" in docs/VISION.md).
+deny = [
+    { crate = "bevy", wrappers = ["pawntale-app"] },
+    { crate = "bevy_egui", wrappers = ["pawntale-app"] },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

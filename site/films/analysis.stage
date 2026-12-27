@@ -1,0 +1,21 @@
+# The review of a whole game. Needs Stockfish.
+size 1280 800
+wait 20
+drop tests/files/opera.pgn
+wait 10
+expect "Paul Morphy"
+settle
+real-time
+click @engine
+wait 60
+scroll @engine -400
+wait 20
+click @review
+until @blunders 60
+key Home
+key ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight
+settle
+arrow b5 c6
+arrow c3 b5
+wait 1100
+shot analysis

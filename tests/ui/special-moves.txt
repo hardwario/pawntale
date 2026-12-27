@@ -1,0 +1,51 @@
+# Castling, en passant, promotion, taking back, and moves typed on the keyboard.
+size 1280 800
+set turn_board false
+wait 20
+click @next_to_me
+wait 5
+moves e4 a6 e5 d5
+settle
+square e5
+wait 3
+shot en-passant
+square d6
+settle
+expect-board
+moves Nc6 Nf3 Bf5 Be2 Qxd6
+settle
+square e1
+wait 3
+shot castling
+square g1
+settle
+expect-board
+click @type_move
+type "o-o-o"
+key Enter
+settle
+expect-board
+click @type_move
+type "h7h5"
+key Enter
+wait 4
+expect @not_a_move
+click @take_back
+settle
+expect-moves e4 a6 e5 d5 exd6 Nc6 Nf3 Bf5 Be2 Qxd6 O-O
+expect-board
+moves Kd7 a4 Ke8 a5 b5 axb6 Kd8 b7 Ke8
+settle
+square b7 a8
+wait 5
+shot promotion
+click @n
+settle
+expect-board
+shot promoted
+moves Qd5 Nxc7+
+settle
+key ArrowUp
+key ArrowUp
+wait 3
+shot keyboard

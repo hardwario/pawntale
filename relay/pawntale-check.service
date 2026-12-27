@@ -1,0 +1,25 @@
+[Unit]
+Description=Tells healthchecks.io that the relay of Pawntale works
+
+[Service]
+Type=oneshot
+# ADDRESS=https://hc-ping.com/... Whoever knows it could report for us, so it is not in the repository.
+EnvironmentFile=/etc/pawntale-check
+# The relay answers, and its certificate is good for ten more days. It renews it a month before the end.
+ExecStart=/bin/sh -ec '\
+    curl -fsS -m 10 -o /dev/null https://relay.pawntale.org/ping; \
+    openssl s_client -connect relay.pawntale.org:443 -servername relay.pawntale.org </dev/null 2>/dev/null | openssl x509 -noout -checkend 864000 >/dev/null; \
+    curl -fsS -m 10 --retry 2 -o /dev/null "$ADDRESS"'
+TimeoutStartSec=50
+# Only failures belong in the log.
+SyslogLevel=warning
+LogLevelMax=warning
+
+DynamicUser=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=100M

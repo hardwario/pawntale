@@ -1,0 +1,23 @@
+# The film at the top of the README: the end of Paul Morphy's most famous game (1858).
+size 1280 720
+set turn_board false
+set captures Full
+wait 20
+click @next_to_me
+wait 5
+click "3D"
+settle
+actors
+moves e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5 Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7 Nxd7
+settle
+film film
+square b3 b8
+settle
+square d7 b8
+wait 5
+until-gone @skip 25
+settle
+square d1 d8
+wait 240
+cut
+expect-board

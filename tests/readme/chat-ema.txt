@@ -1,0 +1,29 @@
+# Two players on the same network, together with chat-jonas.
+size 1280 900
+set name Ema
+set side White
+set captures Plain
+set visible_nearby true
+set theme Meadow
+real-time
+click @nearby
+until "Jonas" 25
+click @invite
+until @resign 25
+settle
+square e2 e4
+until-moves 2 20
+click @message
+type "Hi Jonas! Good luck!"
+key Enter
+until "😮" 20
+settle
+square g1 f3
+until-moves 4 20
+settle
+square f1 b5
+until-moves 6 20
+click "❤"
+settle
+wait 30
+shot chat

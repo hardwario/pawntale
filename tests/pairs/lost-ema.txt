@@ -1,0 +1,28 @@
+# Jonas's computer falls asleep in the middle of a game and wakes up again.
+set name Ema
+set side White
+set visible_nearby true
+real-time
+click @nearby
+until "Jonas" 25
+click @invite
+until @resign 25
+settle
+square e2 e4
+until-moves 2 20
+settle
+until @connection_lost 30
+shot lost
+square g1 f3
+until-gone @connection_lost 40
+shot back
+until-moves 4 20
+expect-moves e4 e5 Nf3 Nc6
+settle
+expect-board
+click @home
+wait 12
+shot leave
+click @leave
+wait 20
+expect @who_plays

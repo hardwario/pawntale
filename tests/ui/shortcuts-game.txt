@@ -1,0 +1,91 @@
+# A whole game without a mouse.
+size 1280 800
+set turn_board false
+set control null
+wait 20
+key 1
+wait 5
+expect @to_move_white
+key ArrowUp
+key Enter
+key ArrowUp
+key ArrowUp
+key Enter
+settle
+expect-moves e4
+key T
+type "e5"
+key Enter
+settle
+expect-moves e4 e5
+# In a field, letters are only letters.
+key R
+wait 3
+expect-not @resign_sure
+key Escape
+key PageUp
+settle
+expect-at 1
+expect @earlier_position
+key End
+settle
+expect-at 2
+key U
+settle
+expect-moves e4
+key Command+Z
+settle
+expect-moves
+moves e4 e5 Nf3
+settle
+# Escape puts a piece back. The frame stays, and a second press takes it away.
+key Escape
+key Escape
+key ArrowUp
+key Enter
+wait 3
+key Escape
+wait 3
+expect-not @selected
+key L
+wait 5
+shot list-closed
+key L
+key R
+wait 5
+expect @resign_sure
+shot resign
+key N
+wait 5
+expect-not @resign_sure
+key D
+wait 5
+expect @decline
+key N
+wait 5
+expect-not @decline
+key Shift+ArrowRight
+key Shift+ArrowUp
+key V
+settle
+key V
+settle
+expect-clicks
+# Enter answers yes, because the window was opened with a key.
+key R
+wait 5
+key Enter
+wait 5
+expect @look_at_game
+key G
+wait 5
+expect-moves
+expect @to_move_white
+shot rematch
+moves e4 e5 Nf3 Nc6
+settle
+key D
+wait 5
+key Y
+wait 5
+expect @look_at_game

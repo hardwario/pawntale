@@ -1,0 +1,24 @@
+# The checkmate at the end of a dramatic game: the long capture, then everybody looks at the king.
+size 1280 800
+set turn_board false
+set captures Full
+wait 20
+click @next_to_me
+wait 5
+click "3D"
+settle
+actors
+moves e4 e5 Qh5 Nc6 Bc4 Nf6
+settle
+square h5 f7
+wait 100
+shot fight
+until-gone @skip 20
+shot curtain-1
+wait 25
+shot curtain-2
+wait 25
+shot curtain-3
+settle
+expect-board
+shot result

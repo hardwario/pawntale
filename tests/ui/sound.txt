@@ -1,0 +1,41 @@
+# Music and sound effects can be switched off separately: with the button, with shortcuts, and in the settings.
+size 1280 800
+set turn_board false
+set control null
+wait 20
+shot home
+click @set_sound
+wait 5
+expect @set_music
+expect @set_effects
+shot both-on
+click @set_music
+wait 5
+expect-not @music_volume
+expect @effects_volume
+click @set_effects
+wait 5
+expect-not @effects_volume
+shot both-off
+key Escape
+wait 5
+expect-not @set_effects
+shot home-silent
+key J
+wait 5
+expect @music_is_on
+key I
+wait 5
+expect @effects_are_on
+key S
+wait 5
+expect @set_music
+shot settings
+key Escape
+wait 5
+size 720 560
+wait 10
+shot small
+click @set_sound
+wait 10
+shot small-dialog

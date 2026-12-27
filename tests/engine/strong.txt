@@ -1,0 +1,18 @@
+# The strongest level answers with Stockfish.
+size 1280 800
+set side Black
+set level 10
+# With ten minutes on the clock, Stockfish thinks for more than half a minute about its first move.
+set control {"base":{"secs":60,"nanos":0},"bonus":"None"}
+real-time
+wait 10
+click @computer
+wait 5
+click @start_game
+until-moves 1 30
+settle
+square e7 e5
+until-moves 3 60
+settle
+expect-board
+shot strong

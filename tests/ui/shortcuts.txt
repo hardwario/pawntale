@@ -1,0 +1,88 @@
+# The window with all shortcuts, the first screen and the position editor, without a mouse.
+size 1280 800
+set turn_board false
+set control null
+wait 20
+key ?
+wait 5
+expect @keys_start
+expect @key_escape
+expect @key_mark
+shot keys
+key End
+wait 20
+shot keys-end
+key ?
+wait 5
+expect-not @keys_start
+key F1
+wait 5
+expect @keys_start
+key Escape
+wait 5
+expect-not @keys_start
+
+# The first screen
+key S
+wait 5
+expect @set_players
+key Escape
+wait 5
+expect @who_plays
+key G
+wait 5
+expect @show_folder
+key M
+wait 5
+expect @who_plays
+key 2
+wait 5
+expect @near_title
+key Escape
+wait 5
+key 3
+wait 5
+expect @far_title
+key M
+wait 5
+key K
+wait 5
+expect @game_options
+key Escape
+wait 5
+key 4
+wait 5
+expect @your_colour
+key Escape
+wait 5
+expect-not @your_colour
+
+# The position editor: remove the pawn on e2, and put a black queen on e4.
+key E
+wait 5
+expect @editor_help
+key ArrowUp
+wait 3
+expect "e2, "
+key Delete
+wait 3
+expect @empty_square
+key ArrowUp
+key ArrowUp
+key Shift+Q
+key Enter
+wait 5
+expect "e4, "
+expect-not @empty_square
+shot editor
+key F
+settle
+key V
+settle
+shot editor-3d
+key V
+key F
+settle
+key M
+wait 5
+expect @who_plays

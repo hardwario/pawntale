@@ -1,0 +1,34 @@
+# Narrow, tall, small and very wide windows (T-039), and large texts.
+size 720 1100
+wait 20
+shot home-tall
+click @next_to_me
+wait 5
+moves e4 e5 Nf3 Nc6 Bb5 a6
+settle
+expect-clicks
+shot tall
+size 460 860
+settle
+expect-clicks
+shot phone
+size 1000 560
+settle
+expect-clicks
+shot low
+size 2200 900
+settle
+expect-clicks
+shot wide
+click "3D"
+settle
+expect-clicks
+shot wide-3d
+size 720 1100
+settle
+expect-clicks
+shot tall-3d
+size 1280 800
+set zoom 1.4
+settle
+shot large-text

@@ -1,0 +1,51 @@
+# Everything without a mouse: a game with the arrow keys, dialogs, and clicks of a screen reader.
+size 1280 800
+set turn_board false
+wait 20
+focus @next_to_me
+shot home
+key Enter
+wait 5
+expect @to_move_white
+focus @set_board
+key ArrowUp
+wait 3
+expect "e2, "
+key Enter
+wait 3
+expect @selected
+shot selected
+key ArrowUp
+key ArrowUp
+wait 3
+expect @possible_move
+key Enter
+settle
+expect-moves e4
+expect @to_move_black
+shot moved
+# The arrows also work when nothing has the keyboard.
+key Escape
+moves e5 Nf3
+settle
+focus @resign
+key Space
+wait 3
+shot resign
+focus @cancel
+key Enter
+wait 3
+expect-not @cancel
+press @resign
+wait 3
+expect @cancel
+focus @cancel
+key Enter
+wait 3
+# Fields have a name of their own, whatever is written in them.
+focus @type_move
+type "Nc6"
+expect @type_move
+key Enter
+settle
+expect-moves e4 e5 Nf3 Nc6

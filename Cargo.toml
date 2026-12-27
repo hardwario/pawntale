@@ -1,0 +1,42 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# Each prototype stands on its own and has its own Cargo.lock.
+exclude = ["prototypes"]
+
+[workspace.package]
+version = "1.1.0"
+edition = "2024"
+# The version we test with. Our libraries need at least 1.97.1.
+rust-version = "1.100"
+license = "GPL-3.0-or-later"
+authors = ["HARDWARIO a.s."]
+homepage = "https://pawntale.org"
+repository = "https://github.com/hardwario/pawntale"
+# Nothing goes to crates.io by accident. Changed on purpose at the first release.
+publish = false
+
+[workspace.dependencies]
+# accesskit_unix is for screen readers on Linux. The other systems need no extra feature.
+bevy = { version = "0.20.1", default-features = false, features = ["3d", "accesskit_unix"] }
+pawntale-core = { path = "crates/pawntale-core" }
+pawntale-engine = { path = "crates/pawntale-engine" }
+pawntale-net = { path = "crates/pawntale-net" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[profile.dev]
+debug = 0
+opt-level = 1
+
+# Without this, the 3D scene is too slow to work with.
+[profile.dev.package."*"]
+opt-level = 2
+
+# For packages: smaller and a little faster, but slow to build.
+[profile.dist]
+inherits = "release"
+lto = "thin"
+codegen-units = 4
+strip = true

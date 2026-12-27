@@ -1,0 +1,11 @@
+# The first picture, with everything else behind it. Then a click that ends it earlier.
+opening
+shot opening
+expect "Pawntale"
+expect @sponsored_by
+expect "HARDWARIO"
+wait 60
+shot home
+click @next_to_me
+expect @to_move_white
+expect-board

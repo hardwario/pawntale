@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="{lang}" data-system="other">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{description}">
+<meta name="theme-color" content="#14213A">
+<link rel="canonical" href="https://pawntale.org{home}">
+<link rel="alternate" hreflang="{lang}" href="https://pawntale.org{home}">
+<link rel="alternate" hreflang="{other_lang}" href="https://pawntale.org{other_home}">
+<link rel="alternate" hreflang="x-default" href="https://pawntale.org/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{short_title}">
+<meta property="og:site_name" content="Pawntale">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="https://pawntale.org{home}">
+<meta property="og:locale" content="{locale}">
+<meta property="og:image" content="https://pawntale.org{@social.png}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="{hero_picture}">
+<meta property="og:locale:alternate" content="{other_locale}">
+<meta name="robots" content="max-image-preview:large, max-video-preview:-1, max-snippet:-1">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{@icon.svg}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{@icon.png}">
+<link rel="preload" href="{@bricolage.woff2}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{@figtree.woff2}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{@style.css}">
+<script src="{@system.js}"></script>
+<script src="{@page.js}" defer></script>
+<script type="application/ld+json">{#data}</script>
+</head>
+<body>
+<svg hidden>{#symbols}</svg>
+<a class="skip" href="#content">{skip}</a>
+
+<header class="top">
+  <a class="name" href="{home}"><img src="{@icon.svg}" alt="" width="36" height="36">Pawntale</a>
+  <nav>
+    <a class="star" href="https://github.com/hardwario/pawntale" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#github"/></svg><span>{star}</span></a>
+    <a href="{other_home}" lang="{other_lang}" hreflang="{other_lang}">{other_name}</a>
+  </nav>
+</header>
+
+<main id="content">
+<section class="hero">
+  <picture class="film">
+    <source media="(max-aspect-ratio: 1/1)" srcset="{@hero-tall.webp}" width="900" height="1200">
+    <img src="{@hero.webp}" alt="{hero_picture}" width="1920" height="1080" fetchpriority="high">
+  </picture>
+  <video class="film" id="hero" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-wide="{@hero.mp4}" data-tall="{@hero-tall.mp4}"></video>
+  <div class="words">
+    <h1>{headline}</h1>
+    <p class="lead">{lead}</p>
+    <div class="get">
+      <a class="go" data-for="mac" data-next="mac" href="{mac_url}"><svg aria-hidden="true"><use href="#save"/></svg>{get_mac}</a>
+      <a class="go" data-for="windows" data-next="windows" href="{windows_url}"><svg aria-hidden="true"><use href="#save"/></svg>{get_windows}</a>
+      <a class="go" data-for="linux" data-next="linux" href="{deb_url}"><svg aria-hidden="true"><use href="#save"/></svg>{get_linux}</a>
+      <a class="go" data-for="linux-arm" data-next="linux" href="{deb_arm_url}"><svg aria-hidden="true"><use href="#save"/></svg>{get_linux}</a>
+      <button class="go" data-for="phone" id="send" data-sent="{sent}">{send}</button>
+      <a class="go" data-for="other" href="#download">{get_other}</a>
+      <p class="facts">
+        <span data-for="mac">{for_mac}</span>
+        <span data-for="windows">{for_windows}</span>
+        <span data-for="linux">{for_linux} <a data-next="appimage" href="{appimage_url}">{other_linux}</a></span>
+        <span data-for="linux-arm">{for_linux_arm} <a data-next="appimage" href="{appimage_arm_url}">{other_linux}</a></span>
+        <span data-for="phone">{for_phone}</span>
+        <span data-for="other">{for_other}</span>
+        <a class="others" href="#download">{other_systems}</a>
+      </p>
+      <div class="next" id="next" role="status">
+        <p hidden data-step="mac"><strong>{next_title}</strong> {next_mac}</p>
+        <p hidden data-step="windows"><strong>{next_title}</strong> {next_windows}</p>
+        <p hidden data-step="linux"><strong>{next_title}</strong> {next_linux}</p>
+        <p hidden data-step="appimage"><strong>{next_title}</strong> {next_appimage}</p>
+      </div>
+    </div>
+  </div>
+  <a class="sponsor" href="https://www.hardwario.com/" target="_blank" rel="noopener">{sponsored} <img src="{@hardwario-logo-white.svg}" alt="HARDWARIO" height="32"><span class="sr">({new_tab})</span></a>
+  <button class="pause" id="pause" hidden aria-label="{pause}" data-pause="{pause}" data-play="{play}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M7 5h4v14H7zM13 5h4v14h-4z"/><path class="arrow" d="M8 5l12 7-12 7z"/></svg></button>
+</section>
+
+<section class="theatre" id="theatre" data-films='{#films}'>
+  <div class="intro">
+    <h2>{theatre}</h2>
+    <p>{theatre_more}</p>
+  </div>
+  <div class="screen">
+    <video id="scene" muted playsinline preload="none" width="1280" height="720" poster="{@rook-takes-knight.webp}" aria-labelledby="caption"></video>
+    <p class="caption"><span id="caption" role="status">{first_caption}</span><button id="again">{again}</button></p>
+  </div>
+  <form class="cast">
+    <fieldset class="strip white"><legend class="sr">{attacker}</legend>{#attackers}</fieldset>
+    <span class="takes" aria-hidden="true">{takes}</span>
+    <fieldset class="strip black"><legend class="sr">{victim}</legend>{#prey}</fieldset>
+  </form>
+</section>
+
+<section class="ways">
+  <h2>{ways}</h2>
+  <div class="squares">
+    <article>
+      <div class="square text"><h3>{beside}</h3><p>{beside_more}</p></div>
+      <div class="square"><video class="loop" muted loop playsinline preload="none" width="720" height="720" poster="{@turning.webp}" src="{@turning.mp4}" aria-label="{turning}"></video></div>
+    </article>
+    <article>
+      <div class="square text"><h3>{house}</h3><p>{house_more}</p></div>
+      <div class="square"><div class="card nearby" aria-hidden="true">
+        <strong>{nearby}</strong>
+        <div class="player"><span><b>Ema</b><small>{ready}</small></span><span class="mini">{invite}</span></div>
+        <div class="player late"><span><b>Jonas</b><small>{ready}</small></span><span class="mini">{invite}</span></div>
+        <small class="looking"><i></i><i></i><i></i>{looking}</small>
+      </div></div>
+    </article>
+    <article>
+      <div class="square text"><h3>{world}</h3><p>{world_more}</p></div>
+      <div class="square"><div class="card far">
+        <strong aria-hidden="true">{far}</strong>
+        <img src="{@code.svg}" alt="{code}" width="290" height="290">
+      </div></div>
+    </article>
+    <article>
+      <div class="square text"><h3>{computer}</h3><p>{computer_more}</p></div>
+      <div class="square"><div class="card level">
+        <label for="level"><strong>{level} <output id="level-number" for="level">3</output></strong> <span id="level-name">{third_level}</span></label>
+        <input type="range" id="level" min="1" max="10" value="3" data-names='{#level_names}'>
+        <div class="opponent" id="opponent" data-level="3" aria-hidden="true">{#opponents}</div>
+      </div></div>
+    </article>
+  </div>
+</section>
+
+<section class="peers">
+  <div class="intro">
+    <h2>{peers}</h2>
+    <p>{peers_more}</p>
+  </div>
+  <div class="link" id="link" role="img" aria-label="{peers_label}">
+    <div class="peer"><div>{#board_white}</div><p>{peer_you}</p></div>
+    <svg class="way" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="wide" d="M0 58Q50 -34 100 58"/><path class="tall" d="M67.5 20Q82 20 81 54"/></svg>
+    <div class="peer"><div>{#board_black}</div><p>{peer_friend}</p></div>
+    <span class="traveller" id="traveller"><svg><use href="#pawn"/></svg></span>
+  </div>
+  <dl>{#peer_facts}</dl>
+</section>
+
+<section class="keys">
+  <div class="about">
+    <h2>{keys}</h2>
+    <p>{keys_more}</p>
+    <dl>{#keys_list}</dl>
+  </div>
+  <div class="try" id="try" data-texts='{#try_texts}'>
+    <div class="try-board" id="try-board" tabindex="0" role="application" aria-label="{try_board}">{#try_board_picture}</div>
+    <p id="try-text" role="status">{try_start}</p>
+    <div class="pad">
+      <button data-key="ArrowUp" aria-label="{key_up}"><svg viewBox="0 0 10 10"><path d="M5 2l3.6 5.6H1.4z"/></svg></button>
+      <button data-key="ArrowLeft" aria-label="{key_left}"><svg viewBox="0 0 10 10"><path d="M2 5l5.6-3.6v7.2z"/></svg></button>
+      <button data-key="ArrowDown" aria-label="{key_down}"><svg viewBox="0 0 10 10"><path d="M5 8L1.4 2.4h7.2z"/></svg></button>
+      <button data-key="ArrowRight" aria-label="{key_right}"><svg viewBox="0 0 10 10"><path d="M8 5L2.4 8.6V1.4z"/></svg></button>
+      <button data-key="Enter">Enter</button>
+    </div>
+  </div>
+</section>
+
+<section class="sides">
+  <div class="side light">
+    <div>
+      <h2><svg aria-hidden="true"><use href="#pawn"/></svg>{children}</h2>
+      <ul>{#children_items}</ul>
+      <div class="chat" role="img" aria-label="{chat_label}">{#chat_items}</div>
+    </div>
+  </div>
+  <div class="side dark">
+    <div>
+      <h2><svg aria-hidden="true"><use href="#queen"/></svg>{serious}</h2>
+      <ul>{#serious_items}</ul>
+      <img class="analysis" src="{@analysis-{lang}.webp}" alt="{analysis}" width="1280" height="800" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section class="music">
+  <div>
+    <h2>{music}</h2>
+    <p>{music_more}</p>
+  </div>
+  <div class="player-bar">
+    <button id="music" data-play="{music_play}" data-stop="{music_stop}" data-src="{@music.m4a}">{music_play}</button>
+    <div class="wave" id="wave" role="slider" tabindex="0" aria-label="{music_seek}" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0">{#wave}</div>
+  </div>
+</section>
+
+<section class="tech">
+  <div class="intro">
+    <h2>{tech}</h2>
+    <p>{tech_more}</p>
+  </div>
+  <div class="stack-place">
+    <div class="stack" id="stack" aria-hidden="true">{#layers}</div>
+    <button id="apart" hidden data-open="{tech_open}" data-close="{tech_close}">{tech_close}</button>
+  </div>
+  <ul class="parts" id="parts">{#parts}</ul>
+  <div class="like"><p>{star_more}</p><a class="star" href="https://github.com/hardwario/pawntale" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#github"/></svg><span>{star}</span></a></div>
+</section>
+
+<section class="download" id="download">
+  <h2>{get}</h2>
+  <p class="free">{free}</p>
+  <ul class="systems">
+    <li data-mark="windows"><h3>{windows} <small>{windows_for}</small></h3><em>{yours}</em>
+      <span><a href="{windows_url}">{installer} <small>{windows_size}</small></a></span></li>
+    <li data-mark="mac"><h3>{mac} <small>{mac_for}</small></h3><em>{yours}</em>
+      <span><a href="{mac_url}">{image} <small>{mac_size}</small></a></span></li>
+    <li data-mark="linux"><h3>{linux} <small>{linux_for}</small></h3><em>{yours}</em>
+      <span><a href="{deb_url}">{deb} <small>{deb_size}</small></a> <a href="{appimage_url}">{appimage} <small>{appimage_size}</small></a></span></li>
+    <li data-mark="linux-arm"><h3>{linux_arm} <small>{linux_arm_for}</small></h3><em>{yours}</em>
+      <span><a href="{deb_arm_url}">{deb} <small>{deb_arm_size}</small></a> <a href="{appimage_arm_url}">{appimage} <small>{appimage_arm_size}</small></a></span></li>
+  </ul>
+  <p>{signed}</p>
+  <p class="links"><a href="https://github.com/hardwario/pawntale/releases/latest">{news}</a> <a href="https://github.com/hardwario/pawntale/releases">{older}</a></p>
+  <div class="faq" id="faq">
+    <h2>{faq}</h2>
+    <div>{#faq_items}</div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="finale">
+    <img src="{@end.webp}" alt="{end}" width="2400" height="1000" loading="lazy">
+    <div class="patron">
+      <p>{sponsored}</p>
+      <a href="https://www.hardwario.com/" target="_blank" rel="noopener"><img src="{@hardwario-logo-white.svg}" alt="HARDWARIO" height="80"><span class="sr">({new_tab})</span></a>
+      <p class="by">{by}</p>
+      <a class="visit" href="https://www.hardwario.com/" target="_blank" rel="noopener">{visit}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span class="sr">({new_tab})</span></a>
+    </div>
+  </div>
+  <div class="last">
+    <div>
+      <a class="name" href="{home}"><img src="{@icon.svg}" alt="" width="44" height="44">Pawntale</a>
+      <p>{licence}</p>
+      <p>{company} <!--email_off--><a href="mailto:ask@hardwario.com">ask@hardwario.com</a><!--/email_off--></p>
+      <p>{privacy}</p>
+    </div>
+    <ul>
+      <li><a href="{home}#download">{download}</a></li>
+      <li><a href="https://github.com/hardwario/pawntale/releases/latest" target="_blank" rel="noopener">{whats_new}</a></li>
+      <li><a href="https://github.com/hardwario/pawntale" target="_blank" rel="noopener">{source}</a></li>
+      <li><a href="https://github.com/hardwario/pawntale/issues" target="_blank" rel="noopener">{report}</a></li>
+      <li><a href="{privacy_home}">{privacy_page}</a></li>
+      <li><a href="{other_home}" lang="{other_lang}" hreflang="{other_lang}">{other_name}</a></li>
+    </ul>
+    <div>
+      <h2>{thanks}</h2>
+      <ul>{#thanks_items}</ul>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

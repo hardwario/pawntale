@@ -1,0 +1,28 @@
+# The first screens, and a short game between two people at one computer.
+size 1280 800
+wait 20
+shot home
+expect @sponsored_by
+click "HARDWARIO"
+wait 5
+expect-opened "https://www.hardwario.com/"
+click @next_to_me
+wait 5
+expect @to_move_white
+square e2
+wait 3
+shot selected
+square e4
+settle
+expect-moves e4
+shot turned
+square d7 d5
+settle
+drag e4 d5
+settle
+expect-moves e4 d5 exd5
+expect-board
+shot captured
+click "3D"
+settle
+shot in-3d

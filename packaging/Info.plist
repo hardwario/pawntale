@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- The packager adds everything else. -->
+<dict>
+    <!-- macOS shows this when it asks whether the app may use the local network. -->
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Pawntale looks for players on your network, so that you can play with them. / Pawntale hledá hráče ve vaší síti, abyste s nimi mohli hrát.</string>
+    <!-- Our own files open with a double click. For PGN files, the app is only one of those on offer. -->
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.hardwario.pawntale.game</string>
+            <key>UTTypeDescription</key>
+            <string>Pawntale game</string>
+            <key>UTTypeConformsTo</key>
+            <array><string>public.json</string></array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array><string>pawntale</string></array>
+            </dict>
+        </dict>
+    </array>
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Pawntale game</string>
+            <key>CFBundleTypeRole</key>
+            <string>Editor</string>
+            <key>LSHandlerRank</key>
+            <string>Owner</string>
+            <key>LSItemContentTypes</key>
+            <array><string>com.hardwario.pawntale.game</string></array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Chess games (PGN)</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array><string>com.apple.chess.pgn</string></array>
+        </dict>
+    </array>
+</dict>
+</plist>

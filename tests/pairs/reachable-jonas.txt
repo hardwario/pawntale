@@ -1,0 +1,11 @@
+# See reachable-ema.txt.
+set name Jonas
+set visible_nearby true
+set reachable true
+real-time
+expect @who_plays
+until @accept 40
+shot invited
+click @accept
+until @resign 20
+expect @chat_with

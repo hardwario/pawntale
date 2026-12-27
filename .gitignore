@@ -1,0 +1,7 @@
+target/
+.DS_Store
+
+# Films made by `cargo run -- --film` in prototypes/board. They are large and can be made again.
+*.mp4
+__pycache__/
+.wrangler

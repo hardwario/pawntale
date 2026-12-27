@@ -1,0 +1,22 @@
+# A game from above and the same game in 3D.
+size 1280 900
+set name Ema
+set guest Jonas
+set turn_board false
+set captures Plain
+wait 20
+set theme Wood
+click @next_to_me
+wait 5
+moves e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3
+settle
+square c6
+wait 5
+shot board-2d
+key Escape
+set theme Night
+click "3D"
+settle
+key Shift+ArrowLeft Shift+ArrowLeft Shift+ArrowUp
+settle
+shot board-3d

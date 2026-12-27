@@ -1,0 +1,31 @@
+# Nobody loses time to a scene (D-057). Without the turning board, only the scene holds the clock.
+size 1280 800
+set turn_board false
+set captures Full
+set control {"base":{"secs":600,"nanos":0},"bonus":"None"}
+wait 20
+click @next_to_me
+wait 5
+actors
+moves e4 d5
+settle
+wait 90
+expect-not "9:55"
+square e4 d5
+until @skip 5
+expect "10:00"
+shot during
+until-gone @skip 20
+wait 5
+expect "10:00"
+shot after
+# From here on it runs.
+wait 90
+expect-not "10:00"
+# Whoever skips the scene can think at once.
+square d8 d5
+until @skip 5
+click @skip
+wait 90
+expect "9:5"
+expect-not "10:00"

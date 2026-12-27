@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="stage" cx="256" cy="150" r="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4C6699"/><stop offset=".55" stop-color="#22365C"/><stop offset="1" stop-color="#101B31"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="50" x2="0" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD98A" stop-opacity=".42"/><stop offset="1" stop-color="#FFC247" stop-opacity=".10"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="90" x2="0" y2="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#F5A623"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1="170" y1="0" x2="350" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F6EFE2"/><stop offset="1" stop-color="#CDBFA6"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="50" y="50" width="412" height="412" rx="92"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="50" y="50" width="412" height="412" fill="url(#stage)"/>
+    <path d="M206 50H306L420 410A164 34 0 0 1 92 410Z" fill="url(#beam)"/>
+    <ellipse cx="256" cy="410" rx="164" ry="34" fill="#FFC247" fill-opacity=".62"/>
+  </g>
+  <g stroke="#14213A" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M214 257C214 300 196 334 172 362H340C316 334 298 300 298 257Z" fill="url(#ivory)"/>
+    <path d="M150 412V388C150 372 160 362 176 362H336C352 362 362 372 362 388V412Z" fill="url(#ivory)"/>
+    <circle cx="256" cy="205" r="58" fill="url(#ivory)"/>
+    <rect x="198" y="248" width="116" height="24" rx="12" fill="url(#ivory)"/>
+    <path d="M198 168L186 98L224 128L256 84L288 128L326 98L314 168C278 180 234 180 198 168Z" fill="url(#gold)"/>
+  </g>
+  <g fill="#FFF3CF"><circle cx="186" cy="96" r="9"/><circle cx="256" cy="82" r="9"/><circle cx="326" cy="96" r="9"/></g>
+</svg>

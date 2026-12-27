@@ -1,0 +1,23 @@
+# The relay of Pawntale at relay.pawntale.org. setup.sh puts in the contact.
+
+# Port 80 only answers a small question: does this network let us out to the internet?
+http_bind_addr = "[::]:80"
+
+# Tells players their public address, so that they can connect directly. UDP port 7842.
+enable_quic_addr_discovery = true
+
+# Numbers about the traffic, only for somebody who is logged in to the server.
+enable_metrics = true
+metrics_bind_addr = "127.0.0.1:9090"
+
+[tls]
+https_bind_addr = "[::]:443"
+hostname = "relay.pawntale.org"
+cert_mode = "LetsEncrypt"
+cert_dir = "/var/lib/pawntale-relay"
+contact = "CONTACT"
+
+# A game of chess needs very little. This is enough for it, and too slow for passing on large files.
+[limits.client.rx]
+bytes_per_second = 65536
+max_burst_bytes = 1048576

@@ -1,0 +1,130 @@
+[package]
+name = "pawntale-app"
+description = "Pawntale, a chess game that comes alive"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "pawntale"
+path = "src/main.rs"
+
+[dependencies]
+bevy.workspace = true
+bevy_egui = { version = "0.43.2", default-features = false, features = ["render", "default_fonts", "manage_clipboard", "accesskit"] }
+pawntale-core.workspace = true
+pawntale-engine.workspace = true
+pawntale-net.workspace = true
+qrcodegen = "1.8.0"
+resvg = { version = "0.51.0", default-features = false }
+rfd = "0.18.0"
+rodio = { version = "0.22.2", default-features = false, features = ["playback"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The same version as egui uses.
+skrifa = "0.44"
+sys-locale = "0.3.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSAppleEventDescriptor", "NSAppleEventManager", "NSNotification", "NSString", "NSURL"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+# Used by packaging/build.sh. The paths start in this folder.
+[package.metadata.packager]
+product-name = "Pawntale"
+# It must not change after the first release, because the systems would take the game for another one.
+identifier = "com.hardwario.pawntale"
+description = "A chess game that comes alive"
+publisher = "HARDWARIO a.s."
+authors = ["HARDWARIO a.s. <ask@hardwario.com>"]
+copyright = "Copyright (C) 2026 HARDWARIO a.s."
+category = "BoardGame"
+icons = [
+    "../../packaging/icons/icon.icns",
+    "../../packaging/icons/icon.ico",
+    "../../packaging/icons/32.png",
+    "../../packaging/icons/128.png",
+    "../../packaging/icons/256.png",
+    "../../packaging/icons/512.png",
+]
+binaries = [{ path = "pawntale", main = true }]
+# packaging/engine.sh puts one file for each system there.
+external-binaries = ["../../target/engine/pawntale-stockfish"]
+resources = [
+    { src = "../../assets/characters/*.glb", target = "assets/characters" },
+    { src = "../../assets/characters/LICENSE-adventurers.txt", target = "licenses/LICENSE-adventurers.txt" },
+    { src = "../../assets/fonts/*-OFL.txt", target = "licenses" },
+    # Whoever publishes a changed version deletes this line together with the folder, see NOTICE.md.
+    { src = "../../assets/sponsor/*", target = "assets/sponsor" },
+    { src = "../../assets/LICENSE", target = "licenses/LICENSE-artwork.txt" },
+    { src = "../../LICENSE", target = "licenses/LICENSE.txt" },
+    { src = "../../NOTICE.md", target = "licenses/NOTICE.md" },
+    { src = "../../target/licences/LIBRARIES.txt", target = "licenses/LIBRARIES.txt" },
+    { src = "../../target/engine/stockfish/*", target = "licenses/stockfish" },
+]
+
+[package.metadata.packager.macos]
+minimum-system-version = "11.0"
+info-plist-path = "../../packaging/Info.plist"
+# "-" means signed without an Apple certificate. For releases, packaging/sign-mac.sh signs once more with ours.
+signing-identity = "-"
+
+[package.metadata.packager.deb]
+section = "games"
+desktop-template = "../../packaging/linux.desktop"
+files = { "../../packaging/linux-mime.xml" = "/usr/share/mime/packages/pawntale.xml" }
+depends = [
+    "libc6",
+    "libasound2t64 | libasound2",
+    "libudev1",
+    "libwayland-client0",
+    "libxkbcommon0",
+    "libxkbcommon-x11-0",
+    "libx11-6",
+    "libx11-xcb1",
+    "libxcursor1",
+    "libxi6",
+    "libxrandr2",
+    "libvulkan1",
+    "mesa-vulkan-drivers",
+]
+
+# Every Linux desktop has it. It is under the LGPL, so passing it on would mean passing on its source code, too.
+[package.metadata.packager.appimage]
+excluded-libraries = ["libudev.so.1"]
+
+[package.metadata.packager.nsis]
+installer-mode = "currentUser"
+languages = ["English", "Czech"]
+customLanguageFiles = { Czech = "../../packaging/Czech.nsh" }
+display-language-selector = false
+# Our own files open with a double click, and for PGN files the app is only one of those on offer. The packager can do the
+# first too, but 0.11.8 forgets to undo it when the app is removed.
+preinstall-section = '''
+Section "-FileTypes"
+  WriteRegStr SHCTX "Software\Classes\Pawntale.Game" "" "Pawntale game"
+  WriteRegStr SHCTX "Software\Classes\Pawntale.Game\DefaultIcon" "" "$\"$INSTDIR\pawntale.exe$\",0"
+  WriteRegStr SHCTX "Software\Classes\Pawntale.Game\shell\open\command" "" "$\"$INSTDIR\pawntale.exe$\" $\"%1$\""
+  WriteRegStr SHCTX "Software\Classes\.pawntale" "" "Pawntale.Game"
+  WriteRegStr SHCTX "Software\Classes\.pgn\OpenWithProgids" "Pawntale.Game" ""
+  System::Call "shell32::SHChangeNotify(i 0x08000000, i 0x1000, i 0, i 0)"
+SectionEnd
+Section "un.FileTypes"
+  DeleteRegKey SHCTX "Software\Classes\Pawntale.Game"
+  DeleteRegKey SHCTX "Software\Classes\.pawntale"
+  DeleteRegValue SHCTX "Software\Classes\.pgn\OpenWithProgids" "Pawntale.Game"
+  System::Call "shell32::SHChangeNotify(i 0x08000000, i 0x1000, i 0, i 0)"
+SectionEnd
+'''

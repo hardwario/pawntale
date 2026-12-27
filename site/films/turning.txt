@@ -1,0 +1,19 @@
+# The board turns to the player on move.
+size 900 900
+set captures Plain
+wait 20
+click @next_to_me
+wait 5
+click "3D"
+settle
+moves e4 e5 Nf3
+settle
+bare 0 0 900 900
+wait 20
+film film
+wait 6
+moves Nc6
+wait 75
+moves Bb5
+wait 75
+cut

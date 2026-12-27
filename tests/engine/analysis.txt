@@ -1,0 +1,19 @@
+# The analysis while looking at a game, and the review of a whole game.
+size 1280 800
+wait 20
+click @next_to_me
+wait 5
+moves e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#
+settle
+click @look_at_game
+settle
+real-time
+click @engine
+wait 90
+shot analysis
+click @review
+until @blunders 30
+key ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight ArrowRight
+settle
+wait 60
+shot review

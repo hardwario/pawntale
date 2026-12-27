@@ -1,0 +1,89 @@
+# Looking at a game without a mouse.
+size 1280 800
+set turn_board false
+set control null
+wait 20
+key 1
+wait 5
+moves e4 e5 Nf3 Nc6
+settle
+key R
+wait 5
+key Enter
+wait 5
+expect @look_at_game
+key A
+settle
+expect @save_and_share
+expect-at 0
+key ArrowRight
+key ArrowRight
+settle
+expect-at 2
+key ArrowDown
+settle
+expect-at 4
+key Home
+settle
+expect-at 0
+key PageDown
+settle
+expect-at 1
+key Space
+until-at 4 20
+settle
+key C
+type "Good"
+key Escape
+wait 3
+# An arrow from b1 to c3, and a red mark on e4
+key Home
+settle
+key B
+key ArrowLeft
+key ArrowLeft
+key ArrowLeft
+key ArrowDown
+wait 3
+expect "b1, "
+key X
+key ArrowUp
+key ArrowUp
+key ArrowRight
+key X
+key ArrowUp
+key ArrowRight
+key ArrowRight
+key Shift+X
+key Shift+X
+wait 5
+shot marks
+# With the frame, the arrow keys and Enter also make another move, which becomes a variation.
+key ArrowDown
+key ArrowDown
+key ArrowLeft
+key Enter
+key ArrowUp
+key ArrowUp
+key Enter
+settle
+expect-at 1
+key B
+key ArrowLeft
+settle
+expect-at 0
+key V
+settle
+key V
+settle
+key V
+settle
+key A
+wait 5
+key A
+wait 5
+key ?
+wait 5
+shot keys-study
+key Escape
+wait 3

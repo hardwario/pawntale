@@ -1,0 +1,266 @@
+# Copyright (C) 2026 HARDWARIO a.s.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Builds and tests all packages. For a tag such as v1.0.0 it also signs them and makes a draft of a release, which a person
+# has to publish. Started by hand, it builds and tests without signing and publishes nothing. See packaging/README.md.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  # No secrets in here: a build runs code from every library we use. What still has to be signed is called unsigned-...
+  build:
+    name: Build for ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mac, runner: macos-15 }
+          - { name: linux-intel, runner: ubuntu-24.04 }
+          - { name: linux-arm, runner: ubuntu-24.04-arm }
+          - { name: windows, runner: ubuntu-24.04 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag must be the version of the program
+        if: github.ref_type == 'tag'
+        run: grep -Fxq "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - name: Tools for macOS
+        if: matrix.name == 'mac'
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo install cargo-packager --version 0.11.8 --locked
+      # No cache here: what we publish is built from the source every time.
+      - run: packaging/build.sh ${{ matrix.name }}
+        env:
+          JOBS: 4
+      - name: Install and try it on Linux
+        if: startsWith(matrix.name, 'linux')
+        run: |
+          packaging/test-linux.sh debian:13 target/packages/*.deb pictures
+          PICTURE_SECONDS=0 packaging/test-linux.sh fedora:43 target/packages/*.AppImage pictures
+      - name: Checksums
+        if: startsWith(matrix.name, 'linux')
+        run: cd target/packages && for f in *; do sha256sum "$f" >"$f.sha256"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ startsWith(matrix.name, 'linux') && format('package-{0}', matrix.name) || format('unsigned-package-{0}', matrix.name) }}
+          path: target/packages/*
+          if-no-files-found: error
+      - name: Keep the parts that get signed
+        if: ${{ !startsWith(matrix.name, 'linux') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-parts-${{ matrix.name }}
+          path: target/unsigned/${{ matrix.name }}
+          if-no-files-found: error
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures-${{ matrix.name }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The signing jobs run in the environment "signing", which only release tags may use and a person has to approve.
+  sign-windows:
+    name: Sign (Windows)
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: windows-2022 # windows-2025 has no NSIS
+    environment: signing
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: parts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-parts-windows
+          path: parts
+      # NSIS writes the uninstaller while it makes the installer. So it runs twice: once to get the uninstaller, and once
+      # more to put the signed programs in. See packaging/windows_parts.py.
+      - name: Get the uninstaller
+        run: |
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 "/DUNINSTALLERSIGNCOMMAND=cmd /c copy /y %1 uninstall.exe" installer.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item nsis-output.exe
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # Only our own programs. Stockfish belongs to its authors and stays as they published it.
+      - name: Sign the game and the uninstaller
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: https://weu.codesigning.azure.net/
+          signing-account-name: hardwario
+          certificate-profile-name: hardwario
+          files: |
+            ${{ github.workspace }}\parts\files\pawntale.exe
+            ${{ github.workspace }}\parts\uninstall.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Pawntale
+          description-url: https://github.com/hardwario/pawntale
+          # A cache could have been written by a build job, and would run here with the right to sign.
+          cache-dependencies: false
+          # Only the login above. The others would be tried first.
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+      - name: Make the installer
+        run: |
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 "/DUNINSTALLERSIGNCOMMAND=cmd /c copy /y uninstall.exe %1" installer.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory ..\out | Out-Null
+          Move-Item nsis-output.exe ..\out\Pawntale-Windows-Setup.exe
+      - name: Sign the installer
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: https://weu.codesigning.azure.net/
+          signing-account-name: hardwario
+          certificate-profile-name: hardwario
+          files: ${{ github.workspace }}\out\Pawntale-Windows-Setup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Pawntale
+          description-url: https://github.com/hardwario/pawntale
+          cache-dependencies: false
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+      - name: Verify the signatures
+        run: ..\packaging\check-signatures.ps1 files\pawntale.exe uninstall.exe ..\out\Pawntale-Windows-Setup.exe
+      - name: Checksum
+        shell: bash
+        working-directory: out
+        run: sha256sum Pawntale-Windows-Setup.exe >Pawntale-Windows-Setup.exe.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-windows
+          path: out/*
+          if-no-files-found: error
+
+  sign-macos:
+    name: Sign and notarize (macOS)
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: macos-15
+    environment: signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-parts-mac
+          path: unsigned
+      - name: Sign, notarize, staple and verify
+        run: packaging/sign-mac.sh unsigned out
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY: ${{ vars.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ vars.APPLE_API_ISSUER }}
+      - name: Checksum
+        run: cd out && shasum -a 256 Pawntale-macOS.dmg >Pawntale-macOS.dmg.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-mac
+          path: out/*
+          if-no-files-found: error
+
+  # The signed packages for a tag, otherwise the unsigned ones.
+  try:
+    name: Install and try it on ${{ matrix.name }}
+    needs: [build, sign-windows, sign-macos]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (github.ref_type != 'tag' || (needs.sign-windows.result == 'success' && needs.sign-macos.result == 'success')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mac, runner: macos-15 }
+          - { name: windows, runner: windows-2025 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ github.ref_type == 'tag' && 'package' || 'unsigned-package' }}-${{ matrix.name }}
+          path: package
+      - name: On macOS
+        if: matrix.name == 'mac'
+        run: packaging/test-mac.sh package/Pawntale-macOS.dmg pictures
+        env:
+          LIMIT: 900
+      - name: On Windows
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: ./packaging/test-windows-real.ps1 (Resolve-Path package/Pawntale-Windows-Setup.exe).Path pictures -Signed:($env:GITHUB_REF_TYPE -eq 'tag')
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures-installed-${{ matrix.name }}
+          path: pictures/*/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+  draft:
+    name: Draft of the release
+    needs: [build, sign-windows, sign-macos, try]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' && needs.try.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          path: packages
+          merge-multiple: true
+      - name: Everything must be there, with its checksum
+        working-directory: packages
+        run: |
+          for f in macOS.dmg Windows-Setup.exe Linux-{x86_64,aarch64}.AppImage Linux-{amd64,arm64}.deb; do
+            sha256sum --check "Pawntale-$f.sha256"
+          done
+          [ "$(find . -type f | wc -l)" = 12 ]
+      - name: Make the draft
+        working-directory: packages
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes \
+            --title "Pawntale ${GITHUB_REF_NAME#v}" -- *
+        env:
+          GH_TOKEN: ${{ github.token }}

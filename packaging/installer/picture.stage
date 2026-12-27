@@ -1,0 +1,17 @@
+# The picture at the left of the Windows installer: a pawn waits for the queen. Room for the name above and the sponsor below.
+size 1100 1570
+set turn_board false
+set captures Full
+wait 20
+click @next_to_me
+wait 5
+click "3D"
+settle
+actors
+moves e4 d5 exd5
+settle
+bare 0 0 1100 1570
+wait 20
+moves Qxd5
+wait 25
+shot picture

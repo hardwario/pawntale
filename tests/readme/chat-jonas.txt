@@ -1,0 +1,25 @@
+# The other player of chat-ema.
+set name Jonas
+set visible_nearby true
+set captures Plain
+wait 5
+real-time
+click @far_away
+until "Ema" 25
+until @accept 30
+click @accept
+until-moves 1 25
+settle
+square e7 e5
+until "Hi Jonas" 20
+click "😮"
+click @message
+type "Grandma taught me a trick"
+key Enter
+until-moves 3 20
+settle
+square b8 c6
+until-moves 5 20
+settle
+square a7 a6
+wait 150

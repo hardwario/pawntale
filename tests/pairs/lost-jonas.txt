@@ -1,0 +1,17 @@
+set name Jonas
+set visible_nearby true
+wait 5
+real-time
+click @far_away
+until @accept 30
+click @accept
+until-moves 1 25
+settle
+square e7 e5
+wait 30
+freeze 17
+until-moves 3 40
+settle
+square b8 c6
+until @left_game 30
+expect-moves e4 e5 Nf3 Nc6
