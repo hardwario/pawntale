@@ -26,6 +26,6 @@ Needed: [uv](https://docs.astral.sh/uv/), ffmpeg, ImageMagick, the WebP tools, `
 
 For search engines and AI assistants, `build.py` writes the facts of the page as [schema.org](https://schema.org) data, a sitemap with both languages, and `llms.txt`, which is the page as plain text. All of it comes from `texts.json`, so it cannot say anything else than the page does.
 
-Two settings are in the Cloudflare zone and not here: always use HTTPS, and a redirect from `www.pawntale.org`.
+Three settings are in the Cloudflare zone and not here: always use HTTPS, a redirect from `www.pawntale.org`, and no Network Error Logging, so that browsers send no reports to Cloudflare.
 
 A browser on a device that saves power may refuse to start films by itself. The page then shows still pictures and a button to play.

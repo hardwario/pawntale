@@ -46,6 +46,12 @@ function Save-Picture($Window, [string]$File) {
     $picture.Save($File, [Drawing.Imaging.ImageFormat]::Png)
 }
 
+function Get-Buttons($Window) {
+    @([Win.Api]::Buttons($Window) | ForEach-Object {
+        [pscustomobject]@{ Window = $_; Id = [Win.Api]::GetDlgCtrlID($_); Kind = $kinds[[Win.Api]::GetWindowLong($_, -16) -band 15]; Text = [Win.Api]::Text($_) }
+    })
+}
+
 New-Item -ItemType Directory -Force $Pictures | Out-Null
 $Pictures = (Resolve-Path $Pictures).Path
 $p = Start-Process $Setup "/LANG=$Language" -PassThru
@@ -60,9 +66,11 @@ while (-not $p.HasExited) {
     Start-Sleep -Milliseconds 700
     $p.Refresh()
     if ($p.HasExited -or $p.MainWindowHandle -eq 0) { continue }
-    $buttons = @([Win.Api]::Buttons($p.MainWindowHandle) | ForEach-Object {
-        [pscustomobject]@{ Window = $_; Id = [Win.Api]::GetDlgCtrlID($_); Kind = $kinds[[Win.Api]::GetWindowLong($_, -16) -band 15]; Text = [Win.Api]::Text($_) }
-    })
+    $before = Get-Buttons $p.MainWindowHandle | Out-String
+    Start-Sleep -Milliseconds 400
+    if ($p.HasExited) { continue }
+    $buttons = @(Get-Buttons $p.MainWindowHandle)
+    if (($buttons | Out-String) -ne $before) { continue } # It is still drawing the page, and a text may come a moment later.
     $next = $buttons | Where-Object Id -eq 1 | Select-Object -First 1
     if (-not $next -or -not [Win.Api]::IsWindowEnabled($next.Window)) { continue } # It is still copying files.
     $page = "$($pages.Count + 1)-$($next.Text -replace '[^\p{L}]')"
