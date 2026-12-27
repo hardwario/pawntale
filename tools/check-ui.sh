@@ -39,6 +39,7 @@ run() {
         echo "ok      $name ($((SECONDS - start)) s)"
     else
         echo "FAILED  $name, see $folder/log.txt and failed.png"
+        [ "$code" != 143 ] || echo "        It was stopped after ${LIMIT:-150} seconds (LIMIT)."
         grep -a -E "FAILED|panicked" -A2 "$folder/log.txt" | cut -c1-600 || true
         return 1
     fi

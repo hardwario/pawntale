@@ -92,7 +92,8 @@ jobs:
         env:
           PART: ${{ matrix.part }}
           JOBS: 1
-          LIMIT: 900
+          # The longest script takes about 620 seconds, but some of these computers are half as fast as others.
+          LIMIT: 1800
           PAWNTALE_PATIENCE: 6
       - name: Keep the pictures
         if: ${{ !cancelled() }}
