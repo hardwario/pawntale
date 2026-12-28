@@ -18,6 +18,8 @@ const TURN_SECONDS: f32 = 0.9;
 /// How bright the light over the board is, and the light from the room around it.
 pub const SUN: f32 = 2700.0;
 pub const SKY: f32 = 240.0;
+/// The same light over the board, when nothing is reflected.
+pub const PLAIN: f32 = 480.0;
 
 #[derive(Component)]
 pub struct BoardCamera;

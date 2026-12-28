@@ -26,7 +26,7 @@ use pawntale_core::{
 
 use crate::{
     board::Piece,
-    camera::{SKY, SUN, View, place, smooth},
+    camera::{PLAIN, SKY, SUN, View, place, smooth},
     costume::{CROWN, ROLES, STAR, STONE, Worn, characters, costume, dye, finishes, finishes_of, glow, halve, worn},
     effects::{self, Bit, Lay, Sparks, Sprite, Way, dice, round},
     settings::Captures,
@@ -1683,7 +1683,8 @@ fn mood(
     time: Res<Time>,
     theatre: Res<Theatre>,
     mut sun: Single<&mut DirectionalLight>,
-    mut room: Single<&mut EnvironmentMapLight>,
+    mut room: Option<Single<&mut EnvironmentMapLight>>,
+    mut plain: ResMut<GlobalAmbientLight>,
     mut dark: Local<f32>,
     mut lit: Local<f32>,
     mut redraw: MessageWriter<RequestRedraw>,
@@ -1696,7 +1697,12 @@ fn mood(
     redraw.write(RequestRedraw);
     let step = (to - *dark) * (1.0 - (-time.delta_secs().min(0.05) * 5.0).exp());
     *dark = if (to - *dark).abs() < 0.004 { to } else { *dark + step };
-    (sun.illuminance, room.intensity) = (SUN * (1.0 - *dark + glare), SKY * (1.0 - 0.4 * *dark));
+    sun.illuminance = SUN * (1.0 - *dark + glare);
+    let left = 1.0 - 0.4 * *dark;
+    match &mut room {
+        Some(room) => room.intensity = SKY * left,
+        None => plain.brightness = PLAIN * left,
+    }
 }
 
 fn falling(

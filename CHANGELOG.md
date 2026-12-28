@@ -5,7 +5,7 @@
 - In dramatic scenes, everybody can tell the characters by their pieces. The pawn wears an iron hat with a ball, the knight a helmet with the head of a horse, the bishop a mitre and a long beard, and the rook a whole tower. The queen has a gown, a collar like a fan and a sceptre, and the king a big crown and a collar of white fur
 - Every character has a colour and an attack of its own, with new light, smoke, sparks and stars. The board gets darker during the full scene, and weapons leave a trail
 - At checkmate, the king loses his crown on the board, and the winner stands in a warm light under confetti
-- The 3D board looks more real. Lamps are reflected in the polished pieces, gold and steel shine like metal, grooves have soft shadows, and the board has round edges and a shadow on the floor
+- The 3D board looks more real. Lamps are reflected in the polished pieces, gold and steel shine like metal, grooves have soft shadows, and the board has round edges and a shadow on the floor. A computer without a graphics card leaves out the reflections, because they would slow it down
 - New for adults: the **cinema**, a fourth choice for captures with long and cruel scenes. Lightning strikes the victim, a hand from hell takes it down, or it freezes and is kicked into thousands of pieces. Swords and axes cut off heads, arms and legs, and there is blood. The cinema is off until somebody switches it on in the settings and confirms a warning, and the child profile does not offer it at all
 - When several moves arrive at once, no wrong piece appears as the attacker any more
 - It plays together with versions 1.1.0 and 1.1.1

@@ -8,10 +8,14 @@ use bevy::{
     image::Image,
     light::EnvironmentMapLight,
     prelude::*,
-    render::render_resource::{Extent3d, TextureDimension, TextureFormat, TextureViewDescriptor, TextureViewDimension},
+    render::{
+        render_resource::{Extent3d, TextureDimension, TextureFormat, TextureViewDescriptor, TextureViewDimension},
+        renderer::RenderAdapterInfo,
+    },
 };
+use wgpu_types::DeviceType;
 
-use crate::camera::{BoardCamera, SKY};
+use crate::camera::{BoardCamera, PLAIN, SKY};
 
 /// Where a lamp hangs when White sits in front of the board, its colour, and how small it looks.
 type Lamp = (Vec3, Vec3, f32);
@@ -100,7 +104,17 @@ fn fair() -> Vec3 {
     seen(Vec3::Y, MATT).recip()
 }
 
-pub fn hang(mut commands: Commands, mut images: ResMut<Assets<Image>>, camera: Single<Entity, With<BoardCamera>>) {
+pub fn hang(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    camera: Single<Entity, With<BoardCamera>>,
+    card: Res<RenderAdapterInfo>,
+) {
+    // Without a graphics card the processor draws everything, and reflections are the most expensive part of the light.
+    if card.device_type == DeviceType::Cpu {
+        commands.insert_resource(GlobalAmbientLight { brightness: PLAIN, ..default() });
+        return;
+    }
     let fair = fair();
     commands.entity(*camera).insert(EnvironmentMapLight {
         diffuse_map: images.add(cube(8, 1, |from, _| seen(from, MATT) * fair)),
