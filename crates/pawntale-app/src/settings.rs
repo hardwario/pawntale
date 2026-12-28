@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::{place, texts::Language};
 
 /// How captures are shown.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize)]
 pub enum Captures {
     /// The piece just moves.
     Plain,
@@ -20,6 +20,8 @@ pub enum Captures {
     Short,
     /// The whole story from close by. Meant for the child profile.
     Full,
+    /// Long, cruel and with blood. Nobody gets it without asking for it, and children do not get it at all (D-066).
+    Cinema,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
@@ -150,7 +152,17 @@ impl Settings {
     /// Fast games show plain captures, whatever is set, because there is no time to watch (D-028).
     pub fn captures_for(&self, control: Option<TimeControl>) -> Captures {
         let fast = control.is_some_and(|c| c.expected() < Duration::from_secs(5 * 60));
-        if fast || self.calm { Captures::Plain } else { self.captures }
+        if fast || self.calm { Captures::Plain } else { self.allowed(self.captures) }
+    }
+
+    /// Children never see the cinema, whatever is written in the file.
+    pub fn allowed(&self, captures: Captures) -> Captures {
+        if self.child { captures.min(Captures::Full) } else { captures }
+    }
+
+    /// The scenes of a replay are always long. They are in the cinema only if that is switched on.
+    pub fn replay(&self) -> Captures {
+        self.allowed(self.captures).max(Captures::Full)
     }
 }
 
@@ -174,5 +186,19 @@ mod tests {
         assert_eq!(s.captures_for(Some(TimeControl::with_increment(3, 2))), Captures::Plain);
         assert_eq!(s.captures_for(Some(TimeControl::minutes(10))), Captures::Short);
         assert_eq!(s.captures_for(None), Captures::Short);
+    }
+
+    #[test]
+    fn nobody_sees_the_cinema_without_asking_for_it_and_children_never() {
+        let mut s = Settings::default();
+        assert_eq!((s.captures, s.replay()), (Captures::Short, Captures::Full));
+        s.captures = Captures::Cinema;
+        assert_eq!((s.captures_for(None), s.replay()), (Captures::Cinema, Captures::Cinema));
+        assert_eq!(s.captures_for(Some(TimeControl::minutes(3))), Captures::Plain);
+        // Even if somebody changes the file by hand.
+        s.child = true;
+        assert_eq!((s.captures_for(None), s.replay()), (Captures::Full, Captures::Full));
+        assert_eq!(s.allowed(Captures::Cinema), Captures::Full);
+        assert_eq!(s.allowed(Captures::Plain), Captures::Plain);
     }
 }

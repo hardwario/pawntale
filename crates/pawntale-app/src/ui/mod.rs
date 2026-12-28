@@ -79,6 +79,8 @@ pub enum Dialog {
     Terms,
     /// Never hearing from the other player again.
     Block,
+    /// The warning before the cinema is switched on.
+    Cinema,
     /// All shortcuts of the keyboard.
     Keys,
     /// Music and sound effects.

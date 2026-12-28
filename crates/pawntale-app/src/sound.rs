@@ -64,6 +64,13 @@ pub enum Sound {
     Stars,
     Crown,
     Confetti,
+    // Only in the cinema
+    Chop,
+    Rumble,
+    Thunder,
+    Freeze,
+    Shatter,
+    Fire,
 }
 
 impl Sound {
@@ -76,7 +83,7 @@ impl Sound {
     /// Wood never sounds the same twice.
     fn varies(self) -> bool {
         use Sound::*;
-        matches!(self, Lift | Move | Capture | Castle | Knife | Sword | Axe | Kick | Hit | Thud | Puff)
+        matches!(self, Lift | Move | Capture | Castle | Knife | Sword | Axe | Kick | Hit | Thud | Puff | Chop | Thunder)
     }
 }
 
@@ -698,6 +705,63 @@ fn make(sound: Sound) -> Vec<f32> {
             }
             room = Some((1.2, 0.5));
         }
+        // An edge, something heavy, and something wet.
+        Sound::Chop => {
+            m = Mix::new(0.5);
+            m.noise(0.0, 0.9, |t| (0.7, (-t * 90.0).exp()));
+            m.blow(0.004, 88.0, 18.0, 0.9);
+            m.noise(0.02, 1.1, |t| (0.1 + 0.12 * (t * 60.0).sin().abs(), hill(t, 0.16)));
+            m.noise(0.16, 0.5, |t| (0.12, hill(t, 0.2) * (0.5 + 0.5 * (t * 130.0).sin())));
+        }
+        Sound::Rumble => {
+            m = Mix::new(1.9);
+            m.noise(0.0, 5.0, |t| (0.012, hill(t, 1.9) * (0.7 + 0.3 * (t * 21.0).sin() * (t * 8.0).cos())));
+            m.add(0.0, |t| 0.3 * hill(t, 1.9) * (TAU * 38.0 * t + 2.0 * (t * 9.0).sin()).sin());
+            room = Some((1.6, 0.4));
+        }
+        Sound::Thunder => {
+            m = Mix::new(2.2);
+            // It cracks a few times, and then it rolls away.
+            for (at, loud) in [(0.0, 1.3), (0.035, 0.8), (0.09, 0.9), (0.17, 0.5)] {
+                m.noise(at, loud, |t| (0.75, (-t * 55.0).exp()));
+            }
+            m.blow(0.0, 46.0, 5.0, 0.9);
+            m.noise(0.05, 5.0, |t| (0.02, (-t * 2.1).exp() * (0.6 + 0.4 * (t * 17.0).sin() * (t * 5.0).cos())));
+            room = Some((2.4, 0.5));
+        }
+        // Ice that grows: small cracks, more and more of them and higher and higher.
+        Sound::Freeze => {
+            m = Mix::new(1.2);
+            let mut dice = Dice::new(0x1CE);
+            for i in 0..44 {
+                let k = (i as f32 / 44.0).sqrt();
+                m.tone(k, 1500.0 + 3600.0 * k * dice.between(0.6, 1.0), 45.0, 0.05 + 0.05 * k, METAL);
+            }
+            m.noise(0.0, 0.35, |t| (0.3 + 0.4 * t, hill(t, 1.2)));
+            room = Some((1.2, 0.5));
+        }
+        Sound::Shatter => {
+            m = Mix::new(1.5);
+            m.noise(0.0, 1.0, |t| (0.85, (-t * 26.0).exp()));
+            m.blow(0.0, 120.0, 26.0, 0.6);
+            let mut dice = Dice::new(0x61A55);
+            for i in 0..60 {
+                let k = i as f32 / 60.0;
+                let at = k * k * 1.1 + dice.between(0.0, 0.03);
+                m.tone(at, dice.between(1900.0, 6200.0), dice.between(18.0, 42.0), 0.13 * (1.0 - 0.75 * k), METAL);
+            }
+            room = Some((1.3, 0.45));
+        }
+        Sound::Fire => {
+            m = Mix::new(2.0);
+            m.noise(0.0, 1.7, |t| (0.06 + 0.06 * (-t * 3.0).exp(), (t * 9.0).min(1.0) * (-t * 1.6).exp()));
+            m.blow(0.0, 55.0, 6.0, 0.5);
+            let mut dice = Dice::new(0xF12E);
+            for _ in 0..34 {
+                let (at, loud) = (dice.between(0.05, 1.7), dice.between(0.1, 0.4));
+                m.noise(at, loud, |t| (0.8, (-t * 260.0).exp()));
+            }
+        }
     }
     // As loud as they seem to the ear, measured: a swing is quieter than the hit that follows, and nothing startles.
     let loud = match sound {
@@ -716,11 +780,12 @@ fn make(sound: Sound) -> Vec<f32> {
 mod tests {
     use super::*;
 
-    const ALL: [Sound; 25] = {
+    const ALL: [Sound; 31] = {
         use Sound::*;
         [
             Lift, Move, Capture, Castle, Promote, Check, Start, Win, Lose, Draw, Hurry, Message, Turn, Puff, Knife,
-            Sword, Axe, Kick, Bolt, Hit, Thud, Magic, Stars, Crown, Confetti,
+            Sword, Axe, Kick, Bolt, Hit, Thud, Magic, Stars, Crown, Confetti, Chop, Rumble, Thunder, Freeze, Shatter,
+            Fire,
         ]
     };
 

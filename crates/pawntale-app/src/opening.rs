@@ -27,6 +27,7 @@ use crate::{
     board,
     camera::BoardCamera,
     drama::{self, Actor, Theatre},
+    light,
     settings::Settings,
     ui::{self, look::*, maker},
 };
@@ -78,7 +79,7 @@ pub fn plugin(app: &mut App) {
     let seen = |o: Option<Res<Opening>>| o.is_some_and(|o| o.phase == Phase::Seen);
     app.insert_resource(lessons)
         .add_systems(PostStartup, dress)
-        .add_systems(PreUpdate, (board::setup, drama::load, light).run_if(seen))
+        .add_systems(PreUpdate, (board::setup, drama::load, light::hang, light).run_if(seen))
         .add_systems(
             EguiPrimaryContextPass,
             (

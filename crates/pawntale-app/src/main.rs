@@ -8,10 +8,13 @@
 mod access;
 mod board;
 mod camera;
+mod costume;
 mod drama;
+mod effects;
 mod emoji;
 mod files;
 mod helper;
+mod light;
 mod link;
 mod music;
 mod opened;
@@ -81,7 +84,7 @@ fn main() -> AppExit {
         return AppExit::Success;
     }
     if args.iter().any(|a| a == "--check") {
-        return match place::check(&drama::characters()) {
+        return match place::check(&costume::characters()) {
             Ok(words) => {
                 println!("{words}");
                 AppExit::Success
@@ -129,7 +132,7 @@ fn main() -> AppExit {
         .add_plugins((EguiPlugin::default(), drama::plugin, opening::plugin))
         .insert_resource(opening::Opening::new(stage.as_ref().is_some_and(|s| !s.opening)))
         .insert_resource(ClearColor(NIGHT))
-        .insert_resource(GlobalAmbientLight { brightness: 480.0, ..default() })
+        .insert_resource(GlobalAmbientLight::NONE)
         .insert_resource(Settings::load())
         .insert_resource(first)
         .init_resource::<Table>()

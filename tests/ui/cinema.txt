@@ -1,0 +1,72 @@
+# The cinema: nobody gets there without the warning, children do not see it at all, and nothing of a scene stays on the
+# board, however it ends.
+size 1280 960
+wait 20
+click @settings
+wait 5
+expect @cap_cinema
+click @cap_cinema
+wait 5
+expect @cinema_warning
+shot warning
+click @cancel
+wait 5
+expect-not @cinema_warning
+click @cap_cinema
+wait 5
+click @cinema_on
+wait 5
+shot settings
+click @set_child
+wait 5
+expect-not @cap_cinema
+click @set_child
+wait 5
+click @cap_cinema
+wait 5
+click @cinema_on
+wait 5
+click @home
+set turn_board false
+wait 5
+click @next_to_me
+wait 5
+click "3D"
+settle
+actors
+moves e4 d5 Nc3 d4 Nf3 h6
+settle
+# Without arms and legs, and then the end in the middle.
+fate Sever
+square f3 d4
+until @skip 5
+wait 100
+shot sever
+click @skip
+settle
+expect-board
+# The next pawn is whole again.
+moves e6 Nb3
+fate Freeze
+square d8 d2
+until @skip 5
+wait 90
+shot freeze
+until-gone @skip 20
+settle
+expect-board
+# The hand is still there when the player makes the next move.
+fate Hell
+square e1 d2
+until @skip 5
+wait 110
+shot hell
+key Escape
+settle
+expect-board
+shot after
+# Several moves at once: nobody takes a piece that somebody else has captured before. So there is no scene, and everybody
+# stands still soon.
+moves Nf6 f3 Nxe4 fxe4 a6 a3
+wait 40
+expect-board

@@ -382,6 +382,13 @@ texts! {
     cap_plain: "Plain", "Prosté";
     cap_short: "Short", "Krátké";
     cap_full: "Full", "Celé";
+    cap_cinema: "Cinema", "Kino";
+    set_cinema_more: "Cinema has blood and cruel scenes. It is not for children.", "Kino ukazuje krev a kruté scény. Není pro děti.";
+    cinema_title: "Switch the cinema on?", "Zapnout kino?";
+    cinema_warning: "Not suitable for children", "Nevhodné pro děti";
+    cinema_more: "Captures become long and cruel. Characters lose heads, arms and legs, they burn, freeze and break into pieces, and there is a lot of blood. Switch it on only if everybody at this computer is an adult and wants to see it.", "Braní bude dlouhé a kruté. Postavy přicházejí o hlavy, ruce a nohy, hoří, mrznou, rozpadají se na kusy a teče hodně krve. Zapněte ho, jen když jsou všichni u tohoto počítače dospělí a chtějí to vidět.";
+    cinema_light: "There are also flashes of light. You can switch it off again at any time.", "Obraz se také zableskne. Kino můžete kdykoli zase vypnout.";
+    cinema_on: "Switch it on", "Zapnout";
     set_captures_more: "Games with less than five minutes always use plain captures.", "Partie kratší než pět minut mají vždy prosté braní.";
     set_show_moves: "Show where a piece can move", "Ukazovat, kam figura může";
     set_coordinates: "Letters and numbers around the board", "Písmena a čísla kolem šachovnice";

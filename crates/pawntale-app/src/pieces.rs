@@ -8,9 +8,9 @@ use bevy::{asset::RenderAssetUsages, mesh::Indices, prelude::*, render::render_r
 use pawntale_core::shakmaty::{Color as Side, Role};
 use resvg::{tiny_skia, usvg};
 
-const BASE: &str = "M24 88H76V81Q76 76 71 76H29Q24 76 24 81Z";
+pub const BASE: &str = "M24 88H76V81Q76 76 71 76H29Q24 76 24 81Z";
 
-fn outline(role: Role) -> &'static str {
+pub fn outline(role: Role) -> &'static str {
     match role {
         Role::Pawn => "M50 20a14 14 0 0 1 9 25H63V51H57Q58 66 68 76H32Q42 66 43 51H37V45H41A14 14 0 0 1 50 20Z",
         Role::Rook => "M27 18H38V27H45V18H55V27H62V18H73V37L64 44V66L70 76H30L36 66V44L27 37Z",
@@ -60,15 +60,24 @@ pub fn symbol(role: Role, side: Side, size: u32, on_panel: bool) -> tiny_skia::P
     )
 }
 
+/// Puts a shape together from simple parts.
 #[derive(Default)]
-struct Builder {
+pub struct Builder {
     pos: Vec<[f32; 3]>,
     nor: Vec<[f32; 3]>,
     idx: Vec<u32>,
+    /// Colours, for shapes that have some. For pieces it is only the shade in their grooves.
+    ink: Vec<[f32; 4]>,
+    /// What each point is made of: a place in the picture that tells how polished it is, see `costume::finishes`.
+    made: Vec<[f32; 2]>,
+    /// The place for what is painted next.
+    pub finish: [f32; 2],
+    /// The outlines of everything that was turned around the middle.
+    turned: Vec<[Vec2; 2]>,
 }
 
 impl Builder {
-    fn quad(&mut self, p: [Vec3; 4], n: [Vec3; 4]) {
+    pub fn quad(&mut self, p: [Vec3; 4], n: [Vec3; 4]) {
         let b = self.pos.len() as u32;
         self.pos.extend(p.map(|v| v.to_array()));
         self.nor.extend(n.map(|v| v.to_array()));
@@ -76,8 +85,11 @@ impl Builder {
     }
 
     /// Turns a profile of (radius, height) points around a vertical axis, like a lathe.
-    fn turn(&mut self, at: Vec3, profile: &[Vec2]) {
+    pub fn turn(&mut self, at: Vec3, profile: &[Vec2]) {
         const N: usize = 56;
+        if at == Vec3::ZERO {
+            self.turned.extend(profile.windows(2).map(|w| [w[0], w[1]]));
+        }
         let nor: Vec<Vec2> =
             profile.windows(2).map(|w| (w[1] - w[0]).normalize_or_zero()).map(|d| vec2(d.y, -d.x)).collect();
         let smooth = |a: Option<&Vec2>, b: Vec2| match a {
@@ -96,11 +108,11 @@ impl Builder {
         }
     }
 
-    fn ball(&mut self, at: Vec3, r: f32) {
+    pub fn ball(&mut self, at: Vec3, r: f32) {
         self.turn(at, &arc(0.0, 0.0, r, -90.0, 90.0));
     }
 
-    fn block(&mut self, at: Vec3, half: Vec3, yaw: f32) {
+    pub fn block(&mut self, at: Vec3, half: Vec3, yaw: f32) {
         let q = Quat::from_rotation_y(yaw);
         let sides = [
             (Vec3::X, Vec3::Y),
@@ -117,18 +129,91 @@ impl Builder {
         }
     }
 
-    fn mesh(self) -> Mesh {
-        let uv = vec![[0.0f32; 2]; self.pos.len()];
-        Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
+    /// A curved sheet: `at` gives a point for every pair of numbers from 0 to 1.
+    pub fn sheet(&mut self, across: usize, along: usize, at: impl Fn(f32, f32) -> Vec3) {
+        const NEAR: f32 = 1e-3;
+        let first = self.pos.len() as u32;
+        for j in 0..=along {
+            for i in 0..=across {
+                let (u, v) = (i as f32 / across as f32, j as f32 / along as f32);
+                let (du, dv) = (at(u + NEAR, v) - at(u - NEAR, v), at(u, v + NEAR) - at(u, v - NEAR));
+                self.pos.push(at(u, v).to_array());
+                self.nor.push(du.cross(dv).normalize_or(Vec3::Y).to_array());
+            }
+        }
+        let row = across as u32 + 1;
+        for j in 0..along as u32 {
+            for a in (0..across as u32).map(|i| first + j * row + i) {
+                self.idx.extend([a, a + 1, a + row, a + row, a + 1, a + row + 1]);
+            }
+        }
+    }
+
+    /// Adds another shape at its place.
+    pub fn put(&mut self, other: Self, at: Transform) {
+        let first = self.pos.len() as u32;
+        self.pos.extend(other.pos.iter().map(|&p| at.transform_point(p.into()).to_array()));
+        let turn = |n: [f32; 3]| (at.rotation * (Vec3::from(n) / at.scale)).normalize_or(Vec3::Y).to_array();
+        self.nor.extend(other.nor.into_iter().map(turn));
+        self.idx.extend(other.idx.into_iter().map(|i| i + first));
+        self.ink.extend(other.ink);
+        self.made.extend(other.made);
+    }
+
+    /// Colours everything that has no colour yet. The function gets a point and how high it is in this part, from 0 to 1.
+    pub fn paint(&mut self, colour: impl Fn(Vec3, f32) -> LinearRgba) {
+        let fresh = &self.pos[self.ink.len()..];
+        let (low, high) = fresh.iter().fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(p[1]), b.max(p[1])));
+        let ink = fresh.iter().map(|&p| colour(p.into(), (p[1] - low) / (high - low).max(1e-4)).to_f32_array());
+        self.ink.extend(ink.collect::<Vec<_>>());
+        self.made.resize(self.pos.len(), self.finish);
+        self.finish = default();
+    }
+
+    /// Makes grooves and corners darker, because less light finds its way into them. `solid` tells how far a point is
+    /// outside, as in [`Self::sculpt`]. Turned parts and the board below everything need no function.
+    fn shade(&mut self, solid: impl Fn(Vec3) -> f32) {
+        let turned = |p: Vec3| {
+            let at = vec2(p.xz().length(), p.y);
+            let away = |&[a, b]: &[Vec2; 2]| {
+                let along = b - a;
+                let t = (at - a).dot(along) / along.length_squared().max(1e-9);
+                at.distance_squared(a + along * t.clamp(0.0, 1.0))
+            };
+            self.turned.iter().map(away).fold(9.0, f32::min).sqrt()
+        };
+        let mut last = (Vec3::NAN, Vec3::NAN, 0.0);
+        for (p, n) in self.pos.iter().map(|&p| Vec3::from(p)).zip(self.nor.iter().map(|&n| Vec3::from(n))) {
+            // Neighbours in a turned part differ only in their direction.
+            if !last.0.abs_diff_eq(p, 1e-6) || !last.1.abs_diff_eq(n, 1e-6) {
+                let hidden: f32 = (0..5)
+                    .map(|i| (0.025 * 1.75f32.powi(i), 0.62f32.powi(i)))
+                    .map(|(step, weight)| {
+                        let q = p + n * step;
+                        weight * (1.0 - solid(q).min(turned(q)).min(q.y).max(0.0) / step)
+                    })
+                    .sum();
+                last = (p, n, (1.0 - 0.4 * hidden).clamp(0.4, 1.0));
+            }
+            self.ink.push([last.2, last.2, last.2, 1.0]);
+        }
+    }
+
+    pub fn mesh(self) -> Mesh {
+        let mut uv = self.made;
+        uv.resize(self.pos.len(), [0.0; 2]);
+        let coloured = self.ink.len() == self.pos.len();
+        let mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
             .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.pos)
             .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, self.nor)
             .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uv)
-            .with_inserted_indices(Indices::U32(self.idx))
+            .with_inserted_indices(Indices::U32(self.idx));
+        if coloured { mesh.with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.ink) } else { mesh }
     }
 
     /// Gives a sculpted shape a surface. `shape` tells for every point how far outside it is; inside is negative.
     /// The space is cut into small cubes. Every cube on the surface gets one point, and neighbours are connected.
-    fn sculpt(&mut self, low: Vec3, high: Vec3, cell: f32, shape: impl Fn(Vec3) -> f32) {
+    pub fn sculpt(&mut self, low: Vec3, high: Vec3, cell: f32, shape: impl Fn(Vec3) -> f32) {
         let n = ((high - low) / cell).ceil().as_uvec3() + UVec3::ONE;
         let at = |x: u32, y: u32, z: u32| low + vec3(x as f32, y as f32, z as f32) * cell;
         let index = |x: u32, y: u32, z: u32| (x + n.x * (y + n.y * z)) as usize;
@@ -190,7 +275,7 @@ impl Builder {
 }
 
 /// Part of a circle around (radius, height), from one angle to another in degrees. 0 points outwards, 90 up.
-fn arc(x: f32, y: f32, r: f32, from: f32, to: f32) -> Vec<Vec2> {
+pub fn arc(x: f32, y: f32, r: f32, from: f32, to: f32) -> Vec<Vec2> {
     const N: i32 = 14;
     (0..=N)
         .map(|i| (from + (to - from) * i as f32 / N as f32).to_radians())
@@ -199,7 +284,7 @@ fn arc(x: f32, y: f32, r: f32, from: f32, to: f32) -> Vec<Vec2> {
 }
 
 /// A smooth curve through the given (radius, height) points.
-fn curve(p: &[(f32, f32)]) -> Vec<Vec2> {
+pub fn curve(p: &[(f32, f32)]) -> Vec<Vec2> {
     let p: Vec<Vec2> = p.iter().map(|&(x, y)| vec2(x, y)).collect();
     let mut out = vec![p[0]];
     for i in 0..p.len() - 1 {
@@ -216,7 +301,7 @@ fn curve(p: &[(f32, f32)]) -> Vec<Vec2> {
 }
 
 /// A ring with a round edge, as found below the head of most pieces.
-fn collar(b: &mut Builder, r: f32, y: f32, half: f32) {
+pub fn collar(b: &mut Builder, r: f32, y: f32, half: f32) {
     let mut p = vec![vec2(0.0, y - half)];
     p.extend(arc(r - half, y, half, -90.0, 90.0));
     p.push(vec2(0.0, y + half));
@@ -232,29 +317,42 @@ fn foot(b: &mut Builder, k: f32) {
 }
 
 /// Joins two shapes with a soft fold of the width `k` instead of a sharp one.
-fn join(a: f32, b: f32, k: f32) -> f32 {
+pub fn join(a: f32, b: f32, k: f32) -> f32 {
     let h = (k - (a - b).abs()).max(0.0) / k;
     a.min(b) - h * h * k * 0.25
 }
 
-fn carve(a: f32, b: f32, k: f32) -> f32 {
+pub fn carve(a: f32, b: f32, k: f32) -> f32 {
     -join(-a, b, k)
 }
 
 /// A stick with round ends of different thickness.
-fn cone(p: Vec3, a: Vec3, b: Vec3, ra: f32, rb: f32) -> f32 {
+pub fn cone(p: Vec3, a: Vec3, b: Vec3, ra: f32, rb: f32) -> f32 {
     let t = ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0.0, 1.0);
     p.distance(a.lerp(b, t)) - (ra + (rb - ra) * t)
 }
 
-fn egg(p: Vec3, at: Vec3, r: Vec3, turn: f32) -> f32 {
+pub fn egg(p: Vec3, at: Vec3, r: Vec3, turn: f32) -> f32 {
     let q = Quat::from_rotation_z(-turn) * (p - at);
     let k = (q / r).length();
     if k < 1e-4 { -r.min_element() } else { k * (k - 1.0) / (q / (r * r)).length() }
 }
 
+/// The mane of the horse: a comb along the back of the neck, with waves.
+pub fn mane(p: Vec3) -> f32 {
+    let flat = |x: f32, y: f32| vec3(x, y, 0.0);
+    let back = [(-0.03, 0.96), (0.09, 0.93), (0.19, 0.8), (0.255, 0.62), (0.28, 0.44), (0.26, 0.3)];
+    let mut mane = f32::MAX;
+    for w in back.windows(2) {
+        mane =
+            mane.min(cone(p, flat(w[0].0 - 0.035, w[0].1 - 0.02), flat(w[1].0 - 0.035, w[1].1 - 0.02), 0.045, 0.045));
+    }
+    let along = (p.y - 0.62).atan2(p.x + 0.1);
+    mane + 0.012 * (along * 26.0).sin()
+}
+
 /// The horse, looking towards negative x. Both halves are the same, so only one is described.
-fn horse(p: Vec3) -> f32 {
+pub fn horse(p: Vec3) -> f32 {
     let p = p.with_z(p.z.abs());
     let flat = |x: f32, y: f32| vec3(x, y, 0.0);
     // Neck and chest: thick at the bottom, curved backwards like a drawn bow.
@@ -274,15 +372,7 @@ fn horse(p: Vec3) -> f32 {
     // Ears.
     d = join(d, cone(p, vec3(0.0, 0.9, 0.06), vec3(-0.025, 1.04, 0.078), 0.042, 0.008), 0.03);
     d = carve(d, cone(p, vec3(-0.04, 0.93, 0.075), vec3(-0.05, 1.01, 0.085), 0.018, 0.006), 0.015);
-    // Mane: a comb along the back of the neck, with waves.
-    let back = [(-0.03, 0.96), (0.09, 0.93), (0.19, 0.8), (0.255, 0.62), (0.28, 0.44), (0.26, 0.3)];
-    let mut mane = f32::MAX;
-    for w in back.windows(2) {
-        mane =
-            mane.min(cone(p, flat(w[0].0 - 0.035, w[0].1 - 0.02), flat(w[1].0 - 0.035, w[1].1 - 0.02), 0.045, 0.045));
-    }
-    let along = (p.y - 0.62).atan2(p.x + 0.1);
-    d = join(d, mane + 0.012 * (along * 26.0).sin(), 0.025);
+    d = join(d, mane(p), 0.025);
     // Everything ends inside the foot.
     d.max(0.12 - p.y)
 }
@@ -294,19 +384,6 @@ fn mitre(p: Vec3) -> f32 {
     let tilt = Quat::from_rotation_z(0.6) * (p - vec3(-0.12, 0.93, 0.0));
     let cut = (tilt.x.abs() - 0.017).max(-0.115 - tilt.y);
     carve(join(head, p.distance(vec3(0.0, 1.085, 0.0)) - 0.045, 0.03), cut, 0.012)
-}
-
-/// A crown for characters.
-pub fn crown() -> Mesh {
-    let mut b = Builder::default();
-    let ring = [(0.36, 0.0), (0.40, 0.02), (0.42, 0.18), (0.38, 0.18), (0.35, 0.02), (0.36, 0.0)];
-    b.turn(Vec3::ZERO, &ring.map(|(r, y)| vec2(r, y)));
-    for i in 0..7 {
-        let a = i as f32 / 7.0 * TAU;
-        b.block(vec3(a.cos() * 0.40, 0.22, a.sin() * 0.40), vec3(0.025, 0.09, 0.075), -a);
-        b.ball(vec3(a.cos() * 0.41, 0.34, a.sin() * 0.41), 0.055);
-    }
-    b.mesh()
 }
 
 pub fn model(role: Role) -> Mesh {
@@ -373,6 +450,11 @@ pub fn model(role: Role) -> Mesh {
             });
         }
     }
+    match role {
+        Role::Knight => b.shade(horse),
+        Role::Bishop => b.shade(mitre),
+        _ => b.shade(|_| f32::MAX),
+    }
     b.mesh()
 }
 
@@ -430,6 +512,22 @@ mod tests {
             let edge = (0..100)
                 .any(|i| [(i, 0), (i, 99), (0, i), (99, i)].iter().any(|&(x, y)| m.pixel(x, y).unwrap().alpha() > 0));
             assert!(!edge && m.pixel(50, 82).unwrap().alpha() == 255, "{role:?}");
+        }
+    }
+
+    #[test]
+    fn only_grooves_are_darker() {
+        for role in Role::ALL {
+            let mesh = model(role);
+            let Some(VertexAttributeValues::Float32x3(p)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION) else { panic!() };
+            let Some(VertexAttributeValues::Float32x4(c)) = mesh.attribute(Mesh::ATTRIBUTE_COLOR) else { panic!() };
+            assert_eq!(p.len(), c.len());
+            assert!(c.iter().all(|c| (0.4..=1.0).contains(&c[0]) && c[0] == c[1] && c[1] == c[2] && c[3] == 1.0));
+            // Nothing is above the highest point, so nothing takes light away from it. The distances of the bishop's
+            // egg are a little too short.
+            let top = (0..p.len()).max_by(|&a, &b| p[a][1].total_cmp(&p[b][1])).unwrap();
+            assert!(c[top][0] > 0.85, "{role:?}: the top has {}", c[top][0]);
+            assert!(c.iter().any(|c| c[0] < 0.75), "{role:?} has no grooves");
         }
     }
 

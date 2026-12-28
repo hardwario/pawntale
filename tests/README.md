@@ -47,10 +47,11 @@ One command per line. `#` starts a comment. Text with spaces goes in quotation m
 | `until-moves 4 20`, `until-at 7 20` | Waits until the game has 4 half-moves, or until the board shows the position after the seventh |
 | `freeze 15` | The whole program stands still for 15 seconds, as if the computer had fallen asleep. Not on Windows |
 | `actors` | Waits until the characters are loaded |
+| `fate Storm` | The next victims in the cinema end like this: Pierce, Sever, Behead, Storm, Freeze or Hell |
 | `save-invitation file`, `paste-file file` | How two copies pass on an invitation |
 | `expect "text"`, `expect-not "text"` | This must be on the screen, or must not |
 | `expect-moves e4 e5`, `expect-at 0` | The game must have exactly these moves, or the board must show this position |
-| `expect-board` | Every piece that is drawn must stand where it stands in the game |
+| `expect-board` | Every piece that is drawn must stand where it stands in the game, and nothing of a scene may be left |
 | `expect-clicks` | A click on any square must hit that square |
 | `expect-opened "https://..."` | This was the last page or folder that the app wanted to open outside. In tests, nothing is really opened |
 | `shot name` | Saves a picture |

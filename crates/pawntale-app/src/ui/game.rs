@@ -107,6 +107,16 @@ pub fn plates_and_board(root: &mut Ui, s: &mut Shared, icons: &Icons, sight: &Si
     let bar = Panel::bottom("near").exact_size(68.0).resizable(false).show_separator_line(false);
     bar.frame(frame(4, 10)).show(root, |ui| plate(ui, s, near, icons));
     let area = board_area(root, s, Some(sight));
+    // The black bars of the cinema.
+    let bar = vec2(0.0, area.height() * 0.085 * s.theatre.bars());
+    if bar.y > 0.0 {
+        for r in [
+            Rect::from_min_max(area.min, area.right_top() + bar),
+            Rect::from_min_max(area.left_bottom() - bar, area.max),
+        ] {
+            root.painter().rect_filled(r, 0.0, Color32::BLACK);
+        }
+    }
     keys(root.ctx(), s);
     promotion(root.ctx(), s, icons, sight, area);
     chat::lost(root.ctx(), s, area);

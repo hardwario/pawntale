@@ -87,14 +87,14 @@ pub fn draw(root: &mut Ui, s: &mut Shared, icons: &Icons, sight: &Sight) {
         if s.hit(brief(ui, t.turn_board, Sign::Turn), Act::Turn) {
             s.view.turn_around();
         }
-        let dramatic = s.table.captures == Some(Captures::Full);
+        let dramatic = s.table.captures.is_some_and(|c| c >= Captures::Full);
         let d3 = s.view.is_3d();
         let all = [("2D", !d3 && !dramatic), ("3D", d3 && !dramatic), (t.dramatic, dramatic)];
         // The key goes through all three.
         let next = s.called(Act::View).and_then(|_| all.iter().position(|v| v.1)).map(|i| (i + 1) % 3);
         if let Some(i) = choice(ui, &all).or(next) {
             s.view.tilt_to = if i == 0 { 0.0 } else { 1.0 };
-            s.table.captures = Some(if i == 2 { Captures::Full } else { Captures::Plain });
+            s.table.captures = Some(if i == 2 { s.settings.replay() } else { Captures::Plain });
         }
     });
     if game::stacked(root) {

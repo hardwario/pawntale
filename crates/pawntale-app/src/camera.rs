@@ -6,7 +6,7 @@ use std::f32::consts::PI;
 
 use bevy::{
     camera::SubCameraView,
-    light::{CascadeShadowConfig, CascadeShadowConfigBuilder},
+    light::{CascadeShadowConfig, CascadeShadowConfigBuilder, EnvironmentMapLight},
     prelude::*,
     window::RequestRedraw,
 };
@@ -15,6 +15,9 @@ use pawntale_core::shakmaty::{Color as Side, File, Rank, Square};
 use crate::board::Piece;
 
 const TURN_SECONDS: f32 = 0.9;
+/// How bright the light over the board is, and the light from the room around it.
+pub const SUN: f32 = 2700.0;
+pub const SKY: f32 = 240.0;
 
 #[derive(Component)]
 pub struct BoardCamera;
@@ -35,8 +38,11 @@ pub struct View {
     /// A capture is being acted out. The camera comes closer and always shows it in 3D.
     pub scene: bool,
     pub focus_at: Vec3,
-    /// How close the camera comes in this scene: 0 stays where it is, 1 is next to the fighters.
+    /// How close the camera comes in this scene: 0 stays where it is, 1 is next to the fighters, and more is closer and
+    /// lower.
     pub close: f32,
+    /// How much higher than usual the camera looks.
+    pub lift: f32,
     /// 0 shows the whole board, 1 is the closest view of the scene.
     pub focus: f32,
     /// The camera walks this far around the board for the scene.
@@ -59,6 +65,7 @@ impl Default for View {
             scene: false,
             focus_at: Vec3::ZERO,
             close: 0.0,
+            lift: 0.0,
             focus: 0.0,
             focus_yaw: 0.0,
             shake: 0.0,
@@ -188,7 +195,10 @@ fn shadows(away: f32) -> CascadeShadowConfig {
 pub fn animate(
     time: Res<Time>,
     mut view: ResMut<View>,
-    camera: Single<(&mut Transform, &mut Projection, &mut Camera), (With<BoardCamera>, Without<Piece>)>,
+    camera: Single<
+        (&mut Transform, &mut Projection, &mut Camera, Option<&mut EnvironmentMapLight>),
+        (With<BoardCamera>, Without<Piece>),
+    >,
     light: Single<
         (&mut Transform, &mut CascadeShadowConfig),
         (With<DirectionalLight>, Without<BoardCamera>, Without<Piece>),
@@ -239,8 +249,16 @@ pub fn animate(
     let around = Quat::from_rotation_y(v.yaw + v.focus_yaw * near);
     let rotation = around * Quat::from_rotation_x(-pitch);
     let shake = rotation * vec3((v.shake * 31.0).sin(), (v.shake * 43.0).sin(), 0.0) * 0.05 * v.shake * v.shake;
-    let translation = v.focus_at * 0.9 * near + around * eye * (1.0 - 0.54 * near) + shake;
-    let (mut t, mut p, mut c) = camera.into_inner();
+    // Hats, jumps and magic need room above the fighters.
+    let middle = v.focus_at * 0.9 + Vec3::Y * (0.5 + v.lift);
+    let closer = 1.0 - 0.52 * near - 0.12 * (v.focus - 1.0).max(0.0);
+    let translation = middle * near + around * eye * closer + shake;
+    let (mut t, mut p, mut c, room) = camera.into_inner();
+    // The lamps in the room come along, too.
+    let turned = Quat::from_rotation_y(v.yaw);
+    if let Some(mut room) = room.filter(|r| r.rotation != turned) {
+        room.rotation = turned;
+    }
     t.set_if_neq(Transform { translation, rotation, ..default() });
     let fitting = shadows(translation.length());
     if (reach.minimum_distance - fitting.minimum_distance).abs() > 0.1 {

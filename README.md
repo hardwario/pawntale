@@ -29,7 +29,7 @@ Play next to each other, across the house or across the world. No account, no ad
 
 Because most of them are made for climbing a ranking. Pawntale is made for **the people you know**: your daughter at the kitchen table, your brother in the next room, your friend abroad.
 
-- 🎭 **Captures are little scenes.** Knights, mages, barbarians and rogues play them out, without blood. Too much? Make them shorter, or switch them off.
+- 🎭 **Captures are little scenes.** Knights, mages, barbarians and rogues play them out, without blood. Too much? Make them shorter, or switch them off. Not enough? Adults can switch on the **cinema**, where it storms, burns and bleeds.
 - 🔌 **You connect straight to each other.** Nobody has to sign up. On the home network it works without internet.
 - 🧒 **Children are safe by default.** In the child profile, the chat has only ready-made phrases and emoji, and the other player never sees the internet address.
 - ♟️ **It is serious chess underneath.** All the rules, real clocks, Stockfish 19, analysis, PGN.

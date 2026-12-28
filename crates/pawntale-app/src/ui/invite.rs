@@ -9,10 +9,10 @@ use pawntale_core::shakmaty::Color as Side;
 use pawntale_net::{PeerId, Presence, Terms, parse_invitation};
 use qrcodegen::{QrCode, QrCodeEcc};
 
-use super::{Dialog, Shared, cover, dialogs, keys::Act, look::*, top_bar};
+use super::{Dialog, Shared, cover, dialogs, keys::Act, look::*, settings, top_bar};
 use crate::{
     link::{Meeting, my_name, shown},
-    settings::{Captures, Side as Seating},
+    settings::Side as Seating,
     texts::fill,
 };
 
@@ -80,10 +80,7 @@ fn choices(ui: &mut Ui, s: &mut Shared) {
             }
             ui.add_space(12.0);
             ui.label(small(t.captures));
-            let all = [(Captures::Plain, t.cap_plain), (Captures::Short, t.cap_short), (Captures::Full, t.cap_full)];
-            if let Some(i) = choice(ui, &all.map(|(c, name)| (name, s.settings.captures == c))) {
-                s.settings.captures = all[i].0;
-            }
+            settings::captures(ui, s);
         });
     });
 }

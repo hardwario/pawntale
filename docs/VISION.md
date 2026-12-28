@@ -99,11 +99,13 @@ If their needs conflict, the first screen serves families and friends. Professio
 ## Dramatic mode
 
 - On a capture, both pieces turn into characters. The attacker walks up and strikes, the defender falls, and the winner turns back into a chess piece.
-- Tone: adventurous and a bit funny, with no blood (D-016).
+- Tone: adventurous and a bit funny, with no blood (D-016). The only exception is the cinema, see below.
 - **Scope control:** six attackers and five possible victims (a king is never captured) make 30 pairs. We start with one attack per attacker and one defeat per victim, 11 animations in total, and add special pairs later.
 - Checkmate gets its own finale.
 - Both sides have the same adventurers. Light clothes mean White, dark clothes mean Black (D-042).
+- Every character wears its own piece, so that children learn who is who: the horse of the knight, the mitre of the bishop, the battlements of the rook. Each of the six also has a colour and effects of its own.
 - Two lengths (D-044). The full scene takes 4 to 5 seconds, the camera comes close, and pieces in front duck so that everybody can see. It is meant for the child profile. Everyone else gets a short scene of about 2 seconds with a still camera.
+- **The cinema (D-066)** is for adults who ask for it: scenes of 6 to 8 seconds with slow motion, black bars and blood. There are six fates: pierced, cut to pieces, beheaded, struck by lightning, frozen and shattered, or taken to hell. Every attacker knows two of them. It is off by default, a warning comes before it, and the child profile neither offers nor shows it.
 - No player loses time to an animation: the next clock starts when it is over (D-057). It can be skipped and is off by default in fast games (D-028).
 
 ## Chat

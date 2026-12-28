@@ -28,7 +28,7 @@ use pawntale_core::shakmaty::{Position, Role, Square};
 use crate::{
     board::Piece,
     camera::{BoardCamera, View, place},
-    drama::{Actor, Theatre},
+    drama::{self, Actor, Finger, Loose, Theatre},
     files::Files,
     link::{Link, Meeting},
     opening::Opening,
@@ -228,17 +228,18 @@ fn direct(
     (mut events, mut requests): (MessageWriter<EguiInputEvent>, MessageWriter<ActionRequest>),
     context: Single<(Entity, &mut EguiContext, &EguiOutput), With<PrimaryEguiContext>>,
     sight: Single<(Entity, &Camera, &GlobalTransform), With<BoardCamera>>,
-    (mut table, mut settings, mut files, view, theatre, link, opening): (
+    (mut table, mut settings, mut files, view, mut theatre, link, opening): (
         ResMut<Table>,
         ResMut<Settings>,
         ResMut<Files>,
         Res<View>,
-        Res<Theatre>,
+        ResMut<Theatre>,
         Res<Link>,
         Option<Res<Opening>>,
     ),
     actors: Query<(Entity, &mut Actor)>,
     pieces: Query<(&Piece, &Transform, &Visibility)>,
+    remains: Query<(), Or<(With<Loose>, With<Finger>)>>,
     time: Res<Time<Real>>,
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -482,6 +483,11 @@ fn direct(
             all[*name] = serde_json::from_str(value).unwrap_or(serde_json::Value::String((*value).to_owned()));
             *settings = serde_json::from_value(all).unwrap_or_else(|e| panic!("line {number}: {e}"));
         }
+        // How the next victims end in the cinema.
+        ("fate", [name]) => {
+            let fate = drama::Fate::ALL.into_iter().find(|f| format!("{f:?}") == *name);
+            theatre.wish = Some(fate.unwrap_or_else(|| panic!("line {number}: no such fate")));
+        }
         ("drop", [path]) => {
             let path_buf = PathBuf::from(path);
             commands
@@ -562,6 +568,8 @@ fn direct(
                 fail(&mut stage, &mut commands, &format!("{:?} {:?} on {} is at {t:?}", p.side, p.role, p.at), &all);
             } else if count != board.occupied().count() {
                 fail(&mut stage, &mut commands, &format!("{count} pieces are drawn"), &all);
+            } else if !remains.is_empty() || actors.iter().any(|a| !a.1.whole()) {
+                fail(&mut stage, &mut commands, "something of a scene is left", &all);
             }
         }
         ("expect-clicks", []) => {

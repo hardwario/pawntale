@@ -5,7 +5,7 @@
 use bevy::prelude::Color;
 use bevy_egui::egui::{self, Color32, Frame, Margin, Sense, Slider, Stroke, Ui, vec2};
 
-use super::{Shared, cover, look::*, maker, sound, top_bar};
+use super::{Dialog, Shared, cover, look::*, maker, sound, top_bar};
 use crate::{
     board::sample,
     files::Ask,
@@ -77,12 +77,31 @@ fn left(ui: &mut Ui, s: &mut Shared) {
             }
         });
         ui.label(text(t.set_captures));
-        let all = [(Captures::Plain, t.cap_plain), (Captures::Short, t.cap_short), (Captures::Full, t.cap_full)];
-        if let Some(i) = choice(ui, &all.map(|(c, name)| (name, s.settings.captures == c))) {
-            s.settings.captures = all[i].0;
-        }
+        captures(ui, s);
         ui.label(small(t.set_captures_more));
+        if !s.settings.child {
+            ui.label(small(t.set_cinema_more));
+        }
     });
+}
+
+/// How captures are shown. The cinema first asks whether everybody is old enough, and children do not even see its name.
+pub fn captures(ui: &mut Ui, s: &mut Shared) {
+    let t = s.t();
+    let all = [
+        (Captures::Plain, t.cap_plain),
+        (Captures::Short, t.cap_short),
+        (Captures::Full, t.cap_full),
+        (Captures::Cinema, t.cap_cinema),
+    ];
+    let all = if s.settings.child { &all[..3] } else { &all };
+    let now = s.settings.allowed(s.settings.captures);
+    let shown: Vec<_> = all.iter().map(|&(c, name)| (name, now == c)).collect();
+    match choice(ui, &shown).map(|i| all[i].0) {
+        Some(Captures::Cinema) if now != Captures::Cinema => s.nav.dialog = Some(Dialog::Cinema),
+        Some(c) => s.settings.captures = c,
+        None => {}
+    }
 }
 
 fn right(ui: &mut Ui, s: &mut Shared) {

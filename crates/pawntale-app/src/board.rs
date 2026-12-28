@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The board on the screen: squares, pieces and marks, and what happens when somebody touches them.
-use std::{collections::HashMap, f32::consts::PI, time::Duration};
+use std::{
+    collections::HashMap,
+    f32::consts::{FRAC_PI_2, PI},
+    time::Duration,
+};
 
 use bevy::{
     asset::RenderAssetUsages,
@@ -20,7 +24,7 @@ use pawntale_core::{
 use skrifa::{MetadataProvider, instance::Size, outline::DrawSettings, outline::pen::SvgPen};
 
 use crate::{
-    camera::{View, place, point_at, smooth, square_at},
+    camera::{SUN, View, place, point_at, smooth, square_at},
     drama::{Acting, Actor, Theatre},
     pieces,
     settings::{BoardTheme, Captures, Settings},
@@ -272,6 +276,34 @@ fn corners() -> Mesh {
     flat(&all, |_| Vec2::ZERO)
 }
 
+/// Half the width of the board with its border, and the width of the floor.
+const HALF: f32 = 4.4;
+const FLOOR: f32 = 21.0;
+
+/// The wooden body of the board with round edges, a little lower than the squares.
+fn border() -> Mesh {
+    const ROUND: f32 = 0.075;
+    let mut side = vec![vec2(0.0, -0.01)];
+    side.extend(pieces::arc(HALF - ROUND, -0.01 - ROUND, ROUND, 90.0, 0.0));
+    side.extend(pieces::arc(HALF - ROUND, -0.37 + ROUND, ROUND, 0.0, -90.0));
+    let lean = |k: usize| {
+        let along = side[(k + 1).min(side.len() - 1)] - side[k.saturating_sub(1)];
+        vec2(-along.y, along.x).normalize()
+    };
+    let mut b = pieces::Builder::default();
+    for turn in (0..4).map(|i| Quat::from_rotation_y(i as f32 * FRAC_PI_2)) {
+        for k in 1..side.len() {
+            let [p, q] = [side[k - 1], side[k]];
+            // The big flat parts stay flat, only the edge between them is round.
+            let [n, m] = if k == 1 { [Vec2::Y; 2] } else { [lean(k - 1), lean(k)] };
+            let at = |p: Vec2, end: f32| turn * vec3(p.x, p.y, p.x * end);
+            let out = |n: Vec2| turn * n.extend(0.0);
+            b.quad([at(q, 1.0), at(q, -1.0), at(p, 1.0), at(p, -1.0)], [out(m), out(m), out(n), out(n)]);
+        }
+    }
+    b.mesh()
+}
+
 pub fn setup(
     mut commands: Commands,
     settings: Res<Settings>,
@@ -298,11 +330,13 @@ pub fn setup(
             symbol.insert((side.is_white(), role), materials.add(m));
         }
     }
-    // A pool of warm stage light under the board.
+    // A pool of warm stage light under the board, and the soft shadow of the board in it.
     let glow = (0..256 * 256)
         .flat_map(|i| {
-            let d = vec2((i % 256) as f32 - 127.5, (i / 256) as f32 - 127.5).length() / 127.5;
-            [255, 205, 120, ((1.0 - d).clamp(0.0, 1.0).powf(1.3) * 130.0) as u8]
+            let at = vec2((i % 256) as f32 - 127.5, (i / 256) as f32 - 127.5);
+            let light = (1.0 - at.length() / 127.5).clamp(0.0, 1.0).powf(1.3);
+            let shadow = 1.0 - smooth(0.0, 1.5, at.abs().max_element() * FLOOR / 256.0 - HALF);
+            [255, 205, 120, (light * (1.0 - 0.6 * shadow) * 130.0) as u8]
         })
         .collect();
     let glow =
@@ -311,19 +345,25 @@ pub fn setup(
     let letters_look = [(); 2].map(|()| {
         materials.add(StandardMaterial { base_color_texture: Some(abc.clone()), ..see_through(Color::NONE) })
     });
+    // Only the pieces are polished.
     let mut paint = |c: &str, rough: f32| {
         materials.add(StandardMaterial {
             base_color: hex(c),
             perceptual_roughness: rough,
-            reflectance: 0.3,
+            reflectance: if rough < 0.4 { 0.5 } else { 0.3 },
             ..default()
         })
     };
-    let solid = [paint("#F4F1EA", 0.45), paint("#2B3E68", 0.4)];
+    let solid = [paint("#F9F5EC", 0.3), paint("#2B3E68", 0.24)];
     let square = [(); 4].map(|()| [(); 2].map(|()| paint("#FFFFFF", 0.8)));
-    let frame = paint("#33496F", 0.7);
+    let frame = paint("#33496F", 0.42);
+    // The horse takes longest, so the others are made at the same time.
+    let model = std::thread::scope(|all| {
+        let work = Role::ALL.map(|r| (r, all.spawn(move || pieces::model(r))));
+        work.map(|(r, w)| (r, w.join().expect("a piece")))
+    });
     let art = Art {
-        model: Role::ALL.into_iter().map(|r| (r, meshes.add(pieces::model(r)))).collect(),
+        model: model.into_iter().map(|(r, m)| (r, meshes.add(m))).collect(),
         solid,
         symbol,
         flat: meshes.add(Plane3d::default().mesh().size(0.98, 0.98)),
@@ -350,8 +390,7 @@ pub fn setup(
             Transform::from_translation(place(s)),
         ));
     }
-    let edge = meshes.add(Cuboid::new(8.8, 0.36, 8.8));
-    commands.spawn((Mesh3d(edge), MeshMaterial3d(art.frame.clone()), Transform::from_xyz(0.0, -0.19, 0.0)));
+    commands.spawn((Mesh3d(meshes.add(border())), MeshMaterial3d(art.frame.clone()), Transform::default()));
     for (side, look) in Side::ALL.into_iter().zip(&art.letters) {
         let at = Transform::from_xyz(0.0, 0.002, 0.0);
         commands.spawn((
@@ -362,10 +401,10 @@ pub fn setup(
             at,
         ));
     }
-    let floor = meshes.add(Plane3d::default().mesh().size(21.0, 21.0));
+    let floor = meshes.add(Plane3d::default().mesh().size(FLOOR, FLOOR));
     commands.spawn((Mesh3d(floor), MeshMaterial3d(art.glow.clone()), Transform::from_xyz(0.0, -0.4, 0.0)));
     commands.spawn((
-        DirectionalLight { illuminance: 2700.0, color: hex("#FFF8EA"), shadow_maps_enabled: true, ..default() },
+        DirectionalLight { illuminance: SUN, color: hex("#FFF8EA"), shadow_maps_enabled: true, ..default() },
         Transform::default(),
     ));
     commands.insert_resource(art);
@@ -468,14 +507,17 @@ pub fn sync(
         });
     }
     let captures = match table.captures {
-        Some(c) if !settings.calm => c,
+        Some(c) if !settings.calm => settings.allowed(c),
         _ => settings.captures_for(table.game.control),
     };
     theatre.encore = step.is_some() && captures != Captures::Plain && table.position().is_checkmate();
     for (e, side, role, at) in spare {
-        // The piece that is left over on the other side was captured.
+        // When several moves come at once, some pieces were captured before the last move, and it has nothing to do with
+        // them.
+        let last = step.as_ref().and_then(|m| m.captured.map(|(_, on)| (!m.side, on)));
+        let taken = pieces.get(e).is_ok_and(|(_, p, _)| last == Some((side, p.at)));
         match (mover, &step) {
-            (Some(winner), Some(m)) if captures != Captures::Plain && side != m.side && theatre.ready(&actors) => {
+            (Some(winner), Some(m)) if captures != Captures::Plain && taken && theatre.ready(&actors) => {
                 if let Ok((_, mut p, _)) = pieces.get_mut(winner) {
                     p.time = 0.0;
                 }
@@ -511,7 +553,7 @@ pub fn curtain(
     let Some(king) = table.position().our(Role::King).first() else { return };
     let role = step.promotion.unwrap_or(step.role);
     if let (Some(hero), Some(loser)) = (find(step.side, role, step.to), find(!step.side, Role::King, king)) {
-        let style = table.captures.unwrap_or(settings.captures);
+        let style = settings.allowed(table.captures.unwrap_or(settings.captures));
         let hero = (hero, step.side, role, place(step.to));
         theatre.finale(&mut commands, &mut view, style, hero, (loser, place(king)));
     }
