@@ -106,6 +106,7 @@ Last update: 2026-12-27. The vision is in [VISION.md](VISION.md).
 | T-068 | The test of the Windows installer waits until a page is drawn. It once read a page too early and reported a checkbox without a text, which was there a moment later | 2026-12-27 |
 | T-069 | "Made by HARDWARIO" instead of "Sponsored by": in the game, in the Windows installer and on the website (D-064) | 2026-12-27 |
 | T-070 | Version 1.1.1, signed and [published](https://github.com/hardwario/pawntale/releases/tag/v1.1.1), with T-069 | 2026-12-27 |
+| T-075 | Version 1.2.0, signed and [published](https://github.com/hardwario/pawntale/releases/tag/v1.2.0), with T-073 and T-074. The website shows the new characters and three films of the cinema without blood | 2026-12-28 |
 | T-031 | Dropped: the Steam version (D-065) | 2026-12-27 |
 | T-012 | Installable packages for Windows, Linux and macOS, including Stockfish. All are built, installed and used on GitHub, on real Windows, macOS and Linux systems. The owner installed 1.0.0 on a Czech Windows computer with a graphics card and speakers, and confirmed that the 3D board and the sound are smooth | 2026-12-27 |
 | T-026 | Computer opponent: our own beginner levels, Stockfish for the stronger ones. Ten levels, and each one beats the one below it in most games. The owner tested the first levels with beginners and found them good. To consider later: with ten minutes on the clock, level 10 thinks for about 35 seconds about its first move | 2026-12-27 |
