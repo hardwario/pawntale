@@ -18,7 +18,7 @@ The pictures and a log for each script go to `target/ui/<language>`. If a script
 | `ui` | One copy of the app |
 | `pairs` | Two copies that play with each other at the same time. `internet` needs a connection to the internet |
 | `engine` | Needs Stockfish |
-| `readme` | Pictures for the main README, made with `tools/readme-pictures.sh` |
+| `readme` | Pictures for the main README, made with `tools/readme-pictures.sh`, and the one that people see when somebody shares a link, made with `tools/social-preview.py` |
 
 ## Commands
 

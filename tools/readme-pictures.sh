@@ -30,4 +30,8 @@ mkdir "$out/small"
 find "$out/film" -name 'film-*.png' | sort | awk 'NR >= 30 && NR <= 400 && NR % 2 == 0' |
     xargs -P 8 -I{} sh -c 'magick "$1" -crop 1720x1336+0+104 +repage -filter Lanczos -resize 800x "$2/$(basename "$1")"' _ {} "$out/small"
 img2webp -loop 0 -lossy -q 70 -m 4 -d 50 "$out"/small/*.png -o docs/images/checkmate.webp >/dev/null
+# The cinema, but nothing with blood: the still pictures of three films for the website.
+site/films.py cinema-storm cinema-ice cinema-hell
+magick target/site/media/cinema-{storm,ice,hell}.webp +append "$out/cinema.png"
+cwebp -quiet -q 84 -m 6 -resize 1800 0 "$out/cinema.png" -o docs/images/cinema.webp
 ls -l docs/images

@@ -203,6 +203,7 @@ Version {known["version"]}, published on {known["date"]}. Free software under th
 ## Features
 
 - {t["theatre_more"]}
+- {t["cinema"]}: {t["cinema_more"]}
 - {t["keys_more"]}
 - {t["music"]}: {t["music_more"].split(". ")[0]}.
 {listed(f"For children: {x}" for x in t["children_list"])}

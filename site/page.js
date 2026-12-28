@@ -62,6 +62,50 @@ $('.cast').addEventListener('change', act);
 $('#again').addEventListener('click', act);
 if (!calm) watch(scene, () => shown || act(), () => scene.pause(), 0.6);
 
+// The cinema: three films, one after another, so that never more than one of them flashes. A title starts its film or stops
+// them all.
+const acts = [...document.querySelectorAll('.act')].map((place) => ({ place, film: place.querySelector('video'), title: place.querySelector('button') }));
+const visible = new Set();
+let playing = null;
+let closed = calm;
+function rest() {
+  if (!playing) return;
+  playing.film.pause();
+  playing.place.classList.remove('on');
+  playing.title.setAttribute('aria-pressed', 'false');
+  playing = null;
+}
+function present(act) {
+  rest();
+  playing = act;
+  act.film.currentTime = 0;
+  act.title.setAttribute('aria-pressed', 'true');
+  act.film.play().catch((e) => { if (e.name === 'NotAllowedError') { closed = true; rest(); } });
+}
+function continueAfter(act) {
+  const from = acts.indexOf(act);
+  const next = acts.map((_, i) => acts[(from + 1 + i) % acts.length]).find((a) => visible.has(a));
+  if (!closed && next) present(next);
+}
+acts.forEach((act) => {
+  act.film.addEventListener('playing', () => playing === act && act.place.classList.add('on'));
+  act.film.addEventListener('ended', () => { rest(); continueAfter(act); });
+  act.title.addEventListener('click', () => {
+    closed = playing === act || calm;
+    if (playing === act) rest(); else present(act);
+  });
+});
+// One observer for all three, so that the first one begins when they come into view together.
+const doorman = new IntersectionObserver((seen) => {
+  seen.forEach((s) => {
+    const act = acts.find((a) => a.film === s.target);
+    if (s.isIntersecting) visible.add(act); else visible.delete(act);
+  });
+  if (playing && !visible.has(playing)) rest();
+  if (!playing) continueAfter(acts.at(-1));
+}, { threshold: 0.6 });
+acts.forEach((act) => doorman.observe(act.film));
+
 // Peer to peer: a move on one computer travels to the other. The first moves of a real opening.
 const link = $('#link');
 const traveller = $('#traveller');

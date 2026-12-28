@@ -45,6 +45,9 @@ Because most of them are made for climbing a ranking. Pawntale is made for **the
 <td><img src="docs/images/chat.webp" alt="A game over the network with a chat at the side"><br><b>Talk while you play.</b> The chat goes directly to the other player and is encrypted.</td>
 <td><img src="docs/images/analysis.webp" alt="A finished game with computer analysis, a graph and arrows on the board"><br><b>Learn from your games.</b> Stockfish finds the mistakes and shows what was better.</td>
 </tr>
+<tr>
+<td colspan="2"><img src="docs/images/cinema.webp" alt="Three pictures: a bishop calls lightning down on a knight, a queen kicks a frozen knight to pieces, and a red hand from a burning hole takes a queen in front of a king"><br><b>The cinema, for grown-ups.</b> Storm, ice and hell, and there is blood in it too. It is off until you switch it on and confirm a warning, and the child profile does not have it.</td>
+</tr>
 </table>
 
 ## What it can do

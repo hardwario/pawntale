@@ -1,0 +1,22 @@
+# The cinema without blood: lightning strikes the knight in its iron helmet.
+size 1280 800
+set turn_board false
+set captures Cinema
+fate Storm
+wait 20
+click @next_to_me
+wait 5
+click "3D"
+settle
+actors
+moves e4 d6 Bb5 Nd7 h3 h6
+settle
+bare 0 0 1280 800
+wait 20
+film film
+wait 6
+moves Bxd7
+until @skip 5
+until-gone @skip 20
+wait 20
+cut

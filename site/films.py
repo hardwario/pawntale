@@ -104,9 +104,14 @@ def film(name: str) -> str:
 
 def encode(name: str, folder: pathlib.Path, pictures: int) -> None:
     MEDIA.mkdir(parents=True, exist_ok=True)
-    size = {"hero": "1920:1080", "hero-tall": "900:1200", "turning": "720:720"}.get(name, "1280:720")
-    looks = f"scale={size}:flags=lanczos"
-    if name.startswith("hero"):
+    cinema = name.startswith("cinema")
+    size = "800:800" if cinema else {"hero": "1920:1080", "hero-tall": "900:1200", "turning": "720:720"}.get(name, "1280:720")
+    # The camera comes closest in a wide picture, and the fight is in its middle.
+    # The bishop stands far away from the storm that he calls.
+    left = 90 if name == "cinema-storm" else 0
+    cut = f"crop=ih:ih:(iw-ih)/2-{left}*ih/800," if cinema else ""
+    looks = f"{cut}scale={size}:flags=lanczos"
+    if name.startswith("hero") or cinema:
         # It begins and ends in the night, so nobody sees where the loop is.
         looks += f",fade=t=in:st=0:d=0.5:color={NIGHT},fade=t=out:st={pictures / 30 - 0.6:.2f}:d=0.6:color={NIGHT}"
     source = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", folder / "film-%04d.png"]
@@ -115,9 +120,10 @@ def encode(name: str, folder: pathlib.Path, pictures: int) -> None:
     h264 = ["-c:v", "libx264", "-preset", "veryslow", "-crf", "25", "-movflags", "+faststart", "-an"]
     subprocess.run([*source, "-vf", convert, *colours, *h264, MEDIA / f"{name}.mp4"], check=True)
     # The picture that stands there until the film runs. For the first film, a moment of the fight.
-    moment = {"hero": 95, "hero-tall": 95}.get(name, 1)
+    moment = {"hero": 95, "hero-tall": 95, "cinema-storm": 107, "cinema-ice": 121, "cinema-hell": 109}.get(name, 1)
     still = folder / f"film-{moment:04d}.png"
-    subprocess.run(["magick", still, "-resize", size.replace(":", "x"), folder / "still.png"], check=True)
+    middle = ["-gravity", "center", "-crop", f"1600x1600-{2 * left}+0", "+repage"] if cinema else []
+    subprocess.run(["magick", still, *middle, "-resize", size.replace(":", "x"), folder / "still.png"], check=True)
     subprocess.run(["cwebp", "-quiet", "-q", "82", "-m", "6", folder / "still.png", "-o", MEDIA / f"{name}.webp"], check=True)
 
 

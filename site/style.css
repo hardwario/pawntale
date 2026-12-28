@@ -112,6 +112,29 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .black label:has(:checked) { background: var(--to); }
 .strip label:has(:focus-visible) { outline: 3px solid var(--gold); outline-offset: 3px; z-index: 1; }
 
+.cinema { background: linear-gradient(var(--deep), #05080f 14rem, #05080f calc(100% - 14rem), var(--deep)); padding-block: 0 var(--gap); display: grid; grid-template-columns: 100%; gap: 2.6rem; justify-items: center; }
+.cinema .intro { width: calc(100% - 2 * var(--side)); max-width: 76rem; }
+.reel { width: min(100%, 114rem); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.act { min-width: 0; position: relative; cursor: pointer; }
+.frame { position: relative; overflow: hidden; }
+.frame > * { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.frame img { filter: brightness(.62) saturate(.8); transition: filter .5s; }
+.frame video { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
+.act.on video { opacity: 1; }
+.act:hover img { filter: none; }
+.act h3, .act p { padding-inline: clamp(1.25rem, 2.2vw, 2.4rem); }
+.act h3 { margin-top: 1.3rem; }
+.act button { padding: 0; font: inherit; letter-spacing: inherit; transition: color .3s; }
+.act button::after { content: ""; position: absolute; inset: 0; }
+.act button:focus-visible { outline: none; }
+.act:has(button:focus-visible) { outline: 3px solid var(--gold); outline-offset: -3px; }
+.act.on button, .act:hover button { color: var(--gold); }
+.act p { margin-top: .3rem; color: var(--muted); }
+@media (max-width: 48rem) {
+  .cinema { gap: 1.8rem; }
+  .reel { grid-template-columns: 1fr; gap: 2.4rem; }
+}
+
 .ways { background: linear-gradient(var(--deep), #6c5a49 55%, #59493f); padding: 0 var(--side) var(--gap); overflow: clip; }
 .ways h2 { max-width: 76rem; margin: 0 auto 2.6rem; }
 .squares { max-width: 76rem; margin: auto; border: clamp(8px, 1.1vw, 16px) solid var(--frame); display: grid; grid-template-columns: repeat(4, 1fr); box-shadow: 0 2.5rem 4rem rgb(11 20 36 / .45); }
