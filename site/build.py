@@ -170,7 +170,7 @@ def about(t: dict, known: dict) -> str:
         "description": t["trailer_picture"],
         "thumbnailUrl": "https://pawntale.org" + addresses["trailer.webp"],
         "contentUrl": "https://pawntale.org" + addresses[f"trailer-{t['lang']}.mp4"],
-        "uploadDate": "2026-12-29T13:00:00+01:00",
+        "uploadDate": "2026-12-29T15:00:00+01:00",
         "duration": "PT1M22S",
         "inLanguage": t["lang"],
     }
