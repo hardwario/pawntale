@@ -6,6 +6,8 @@ packaging/build.sh mac            # or linux-arm, linux-intel, windows
 
 The packages appear in `target/packages`, with Stockfish and all licences inside. The Mac version needs a Mac and `cargo install cargo-packager --version 0.11.8 --locked`. The others need only Docker, on any computer. The first build of each takes about ten minutes.
 
+The compiler is fixed in the [Dockerfile](Dockerfile). After changing it, start the workflow **Release** by hand and wait for its test on Windows. Wine did not notice that Rust 1.101 makes a game that crashes on a real Windows.
+
 `pawntale --check` tells whether an installed copy is complete: it reads all character files and asks Stockfish for a move.
 
 | Test | What it does |

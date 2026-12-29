@@ -1,7 +1,9 @@
 # Builds Pawntale for Linux and Windows. An arm computer such as a Mac can build for both processors, an Intel computer
 # only for its own.
 # Debian 12 is old on purpose: a program built there also runs on older Linux systems.
-FROM rust:1-bookworm
+# Exactly this compiler, so that a new one never gets into a release by itself. With Rust 1.101, the game for Windows crashes
+# at once on a real Windows: its thread-local storage is native there now, and the mingw-w64 of Debian 12 is too old for it.
+FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d
 RUN dpkg --add-architecture amd64 && dpkg --add-architecture arm64 && apt-get update && apt-get install -y --no-install-recommends \
     pkg-config file xz-utils zstd mingw-w64 nsis squashfs-tools desktop-file-utils $([ "$(dpkg --print-architecture)" = amd64 ] || echo crossbuild-essential-amd64) \
     libasound2-dev:amd64 libudev-dev:amd64 libwayland-dev:amd64 libasound2-dev:arm64 libudev-dev:arm64 libwayland-dev:arm64 \
