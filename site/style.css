@@ -84,6 +84,15 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .pause { bottom: 1rem; }
 }
 
+.trailer { --wide: min(100%, 76rem, max(34rem, (100svh - 13rem) * 16 / 9)); background: var(--deep); padding: var(--gap) var(--side) 0; display: grid; grid-template-columns: 100%; gap: 2.2rem; justify-items: center; }
+.stage { position: relative; width: var(--wide); }
+.stage video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #05080f; }
+.stage button { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.1rem; font: 800 1.5rem/1.2 Bricolage, sans-serif; color: var(--text); text-shadow: 0 0 1rem #05080f, 0 0 .3rem #05080f; }
+.stage button[hidden] { display: none; }
+.stage button svg { width: clamp(4rem, 8vw, 6.5rem); aspect-ratio: 1; border-radius: 50%; background: var(--gold); fill: var(--night); transition: transform .18s cubic-bezier(.3, 1.6, .6, 1), background .15s; }
+.stage button:hover svg { transform: scale(1.07); background: #ffd06e; }
+@media (max-width: 48rem) { .trailer { gap: 1.4rem; } .stage button { gap: .7rem; font-size: 1.2rem; } }
+
 .theatre { --wide: min(100%, 76rem, max(34rem, (100svh - 17rem) * 2)); background: var(--deep); padding: var(--gap) var(--side); display: grid; grid-template-columns: 100%; gap: 2.2rem; justify-items: center; }
 .intro { width: var(--wide); display: grid; grid-template-columns: 7fr 6fr; gap: 1rem 3rem; align-items: end; }
 .intro p { color: var(--muted); }

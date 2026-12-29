@@ -120,7 +120,7 @@ def encode(name: str, folder: pathlib.Path, pictures: int) -> None:
     h264 = ["-c:v", "libx264", "-preset", "veryslow", "-crf", "25", "-movflags", "+faststart", "-an"]
     subprocess.run([*source, "-vf", convert, *colours, *h264, MEDIA / f"{name}.mp4"], check=True)
     # The picture that stands there until the film runs. For the first film, a moment of the fight.
-    moment = {"hero": 95, "hero-tall": 95, "cinema-storm": 107, "cinema-ice": 121, "cinema-hell": 109}.get(name, 1)
+    moment = {"hero": 78, "hero-tall": 78, "cinema-storm": 50, "cinema-ice": 82, "cinema-hell": 72}.get(name, 1)
     still = folder / f"film-{moment:04d}.png"
     middle = ["-gravity", "center", "-crop", f"1600x1600-{2 * left}+0", "+repage"] if cinema else []
     subprocess.run(["magick", still, *middle, "-resize", size.replace(":", "x"), folder / "still.png"], check=True)

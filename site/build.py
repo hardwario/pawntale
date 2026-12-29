@@ -53,7 +53,7 @@ GITHUB = (  # The mark of GitHub, for links to GitHub.
     "1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"
 )
 REPOSITORY = "https://github.com/hardwario/pawntale"
-THANKS = [("Kay Lousberg", "https://kaylousberg.com"), ("Lichess", "https://github.com/lichess-org/chess-openings"), ("Stockfish", "https://stockfishchess.org")]
+THANKS = [("Quaternius", "https://quaternius.com"), ("Kay Lousberg", "https://kaylousberg.com"), ("Lichess", "https://github.com/lichess-org/chess-openings"), ("Stockfish", "https://stockfishchess.org")]
 LATIN = [*range(0x20, 0x7F), *range(0xA0, 0x180), 0x2013, 0x2014, 0x2018, 0x2019, 0x201A, 0x201C, 0x201D, 0x201E, 0x2026, 0x00D7]
 FIRST = ("rook", "knight")
 
@@ -164,10 +164,20 @@ def about(t: dict, known: dict) -> str:
         "uploadDate": "2026-12-27T09:00:00+01:00",
         "duration": "PT16S",
     }
+    trailer = {
+        "@type": "VideoObject",
+        "name": f"Pawntale: {t['trailer']}",
+        "description": t["trailer_picture"],
+        "thumbnailUrl": "https://pawntale.org" + addresses["trailer.webp"],
+        "contentUrl": "https://pawntale.org" + addresses["trailer.mp4"],
+        "uploadDate": "2026-12-29T12:00:00+01:00",
+        "duration": "PT59S",
+        "inLanguage": "en",
+    }
     code = {"@type": "SoftwareSourceCode", "name": "Pawntale", "codeRepository": REPOSITORY, "programmingLanguage": "Rust", "license": game["license"], "targetProduct": {"@id": game["@id"]}}
     site = {"@type": "WebSite", "@id": "https://pawntale.org/#site", "name": "Pawntale", "url": "https://pawntale.org/", "inLanguage": ["en", "cs"], "publisher": {"@id": company["@id"]}}
     faq = {"@type": "FAQPage", "@id": home + "#faq", "inLanguage": t["lang"], "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in t["faq_list"]]}
-    return json.dumps({"@context": "https://schema.org", "@graph": [game, company, site, film, code, faq]}, ensure_ascii=False).replace("</", "<\\/")
+    return json.dumps({"@context": "https://schema.org", "@graph": [game, company, site, film, trailer, code, faq]}, ensure_ascii=False).replace("</", "<\\/")
 
 
 def listed(items) -> str:
@@ -188,7 +198,7 @@ def for_assistants(t: dict, known: dict) -> str:
 
 > {t["description"]}
 
-Version {known["version"]}, published on {known["date"]}. Free software under the GNU GPL, version 3 or later. Made by [HARDWARIO](https://www.hardwario.com/). In English and Czech.
+Version {known["version"]}, published on {known["date"]}. Free software under the GNU GPL, version 3 or later. Made by [HARDWARIO](https://www.hardwario.com/). In English and Czech. The [trailer](https://pawntale.org{addresses["trailer.mp4"]}) takes 59 seconds.
 
 ## Ways to play
 

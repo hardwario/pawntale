@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 media=$PWD/target/site/media
 mkdir -p "$media"
 # About 32 LUFS below full scale, calm but audible. In the game it is quieter still.
-cargo test --locked -q -p pawntale-app -- --ignored files_for_listening >/dev/null
+cargo test --locked -q -p pawntale-app -- --ignored a_file_for_listening >/dev/null
 ffmpeg -y -loglevel error -i target/sounds/music.wav -t 60 -af "volume=-9dB,afade=t=in:d=2,afade=t=out:st=57:d=3" "$media/music.wav"
 ffmpeg -y -loglevel error -i "$media/music.wav" -c:a aac -b:a 128k -movflags +faststart "$media/music.m4a"
 export PAWNTALE_ASSETS=$PWD/assets RUST_LOG=error

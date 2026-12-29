@@ -11,6 +11,8 @@ site/check.py                                    # tests it in Chrome; also: web
 site/publish.sh                                  # builds, tests and publishes it, and tells the search engines
 ```
 
+The **trailer** is cut by hand, so no script makes it. Its three files (`trailer.mp4`, `trailer-small.mp4` for small screens, and the still picture `trailer.webp`) have to be in `target/site/media`. If they are lost, take them from the published page: their addresses there are the same names with some letters added.
+
 Needed: [uv](https://docs.astral.sh/uv/), ffmpeg, ImageMagick, the WebP tools, `gh`, and access to the Cloudflare account of HARDWARIO.
 
 **After a release,** run `site/publish.sh`. The download links always lead to the newest version, but its number and the sizes of the files are written into the page.

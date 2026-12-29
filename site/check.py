@@ -138,7 +138,7 @@ def main() -> None:
             page.goto(address + path)
             facts = json.loads(page.locator('script[type="application/ld+json"]').text_content())["@graph"]
             one = {f"{name} is there once": page.locator(name).count() == 1 for name in ("h1", "title", "link[rel=canonical]", "meta[name=description]")}
-            expect(len(facts) == 6 and all(one.values()), f"{path} tells search engines what it is")
+            expect(len(facts) == 7 and all(one.values()), f"{path} tells search engines what it is")
             expect(all(i.get_attribute("alt") is not None for i in page.locator("img").all()), "every picture has a description")
             page.evaluate("document.fonts.ready")
             misfits = []
@@ -179,6 +179,17 @@ def main() -> None:
         film = page.eval_on_selector("#hero", "(e) => e.currentSrc")
         part = page.request.get(film, headers={"Range": "bytes=100-199"})
         expect(part.status == 206 and len(part.body()) == 100, "Safari can ask for a part of a film")
+        page.locator("#premiere").scroll_into_view_if_needed()
+        expect(page.eval_on_selector("#premiere", "(e) => e.paused && !e.controls && e.networkState !== 2"), "the trailer waits and loads nothing")
+        page.click("#begin")
+        page.wait_for_function("() => document.querySelector('#premiere').currentTime > 0.5", timeout=8000)
+        expect(page.eval_on_selector("#premiere", "(e) => !e.muted && e.controls && Math.abs(e.duration - 59) < 0.1") and page.locator("#begin").is_hidden(), "the trailer plays with sound")
+        page.eval_on_selector("#premiere", "(e) => { e.currentTime = 40; }")
+        page.wait_for_function("() => { const e = document.querySelector('#premiere'); return !e.seeking && e.currentTime > 40.2; }", timeout=8000)
+        expect(True, "somebody can jump in it")
+        page.eval_on_selector("#premiere", "(e) => { e.currentTime = e.duration - 0.2; }")
+        page.locator("#begin").wait_for(timeout=8000)
+        expect(page.eval_on_selector("#premiere", "(e) => !e.controls && e.paused"), "it can be played again")
         page.locator("#theatre").scroll_into_view_if_needed()
         page.locator('input[name="hero"][value="queen"]').check(force=True)
         page.locator('input[name="victim"][value="bishop"]').check(force=True)

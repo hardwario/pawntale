@@ -5,7 +5,7 @@ const root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Safari looks at the attribute only when it loads a film, and does not start one that could make a sound.
-document.querySelectorAll('video').forEach((v) => { v.muted = true; });
+document.querySelectorAll('video:not(#premiere)').forEach((v) => { v.muted = true; });
 
 // The film at the top. It begins at the moment that the still picture shows, so nobody sees the change.
 const film = $('#hero');
@@ -16,7 +16,7 @@ function load() {
   const address = upright.matches ? film.dataset.tall : film.dataset.wide;
   if (film.getAttribute('src') === address) return;
   film.src = address;
-  film.currentTime = 94 / 30;
+  film.currentTime = 77 / 30;
 }
 function show() {
   pause.classList.toggle('still', !wanted);
@@ -41,6 +41,21 @@ document.querySelectorAll('.loop').forEach((v) => {
   if (calm) ask(); else watch(v, () => v.play().catch((e) => e.name === 'NotAllowedError' && ask()), () => v.pause());
 });
 document.querySelectorAll('.nearby, .chat').forEach((e) => watch(e, () => e.classList.add('seen'), null, 0.6));
+
+// The trailer, the only film with sound. Nothing is loaded before somebody asks for it, and small screens get a smaller file.
+const premiere = $('#premiere');
+const begin = $('#begin');
+premiere.controls = false;
+begin.hidden = false;
+begin.addEventListener('click', () => {
+  if (innerWidth * devicePixelRatio > 1400) premiere.src = premiere.dataset.large;
+  premiere.controls = true;
+  begin.hidden = true;
+  premiere.focus();
+  premiere.play().catch(() => {});
+});
+premiere.addEventListener('play', () => { if (sound) sound.pause(); });
+premiere.addEventListener('ended', () => { premiere.controls = false; begin.hidden = false; begin.focus({ preventScroll: true }); if (!document.fullscreenElement) premiere.load(); });
 
 // The theatre: who captures whom.
 const theatre = $('#theatre');
@@ -306,7 +321,7 @@ function follow() {
 function listen() {
   if (sound) return sound;
   sound = new Audio(music.dataset.src);
-  sound.addEventListener('play', () => { music.textContent = music.dataset.stop; follow(); });
+  sound.addEventListener('play', () => { premiere.pause(); music.textContent = music.dataset.stop; follow(); });
   sound.addEventListener('pause', () => { music.textContent = music.dataset.play; });
   sound.addEventListener('ended', () => { sound.currentTime = 0; draw(); });
   return sound;
