@@ -66,21 +66,15 @@ fn choices(ui: &mut Ui, s: &mut Shared) {
         ui.horizontal_wrapped(|ui| {
             ui.label(small(t.your_name));
             field(ui, &mut s.settings.name, t.player, 180.0);
-            ui.add_space(12.0);
-            ui.label(small(t.clock_label));
-            ui.label(strong(t.control(s.settings.control)));
-            if quiet(ui, t.change).clicked() {
+            if labelled_value(ui, t.clock_label, &t.control(s.settings.control), t.change).clicked() {
                 s.nav.dialog = Some(Dialog::Terms);
             }
-            ui.add_space(12.0);
-            ui.label(small(t.your_colour));
             let all = [(Seating::White, t.white), (Seating::Random, t.random), (Seating::Black, t.black)];
-            if let Some(i) = choice(ui, &all.map(|(c, name)| (name, s.settings.side == c))) {
+            let shown = all.map(|(c, name)| (name, s.settings.side == c));
+            if let Some(i) = labelled_choice(ui, t.your_colour, &shown) {
                 s.settings.side = all[i].0;
             }
-            ui.add_space(12.0);
-            ui.label(small(t.captures));
-            settings::captures(ui, s);
+            settings::captures(ui, s, Some(t.captures));
         });
     });
 }

@@ -321,6 +321,43 @@ pub fn choice(ui: &mut Ui, options: &[(&str, bool)]) -> Option<usize> {
     hit
 }
 
+/// How wide a text is in one line.
+fn wide(ui: &Ui, text: &str, font: FontId) -> f32 {
+    ui.painter().layout_no_wrap(text.to_owned(), font, TEXT).size().x
+}
+
+/// Begins a group in a row that wraps: after a small gap, or on the next line when it is wider than the rest of this
+/// one. egui only wraps single buttons and texts, so a group would be torn apart or run over the edge.
+fn begin_group(ui: &mut Ui, width: f32) {
+    const GAP: f32 = 12.0;
+    if ui.cursor().left() <= ui.max_rect().left() + 1.0 {
+        return;
+    }
+    if ui.available_size_before_wrap().x < GAP + width {
+        ui.end_row();
+        ui.set_row_height(44.0);
+    } else {
+        ui.add_space(GAP);
+    }
+}
+
+/// A group in a row that wraps: a small label and the choices it belongs to.
+pub fn labelled_choice(ui: &mut Ui, label: &str, options: &[(&str, bool)]) -> Option<usize> {
+    let buttons: f32 = options.iter().map(|(name, _)| (wide(ui, name, bold(15.0)) + 28.0).max(44.0) + 4.0).sum();
+    begin_group(ui, wide(ui, label, plain(14.0)) + ui.spacing().item_spacing.x + buttons + 4.0);
+    ui.label(small(label));
+    choice(ui, options)
+}
+
+/// A group in a row that wraps: a small label, what is set now, and a button to change it.
+pub fn labelled_value(ui: &mut Ui, label: &str, value: &str, change: &str) -> Response {
+    let texts = wide(ui, label, plain(14.0)) + wide(ui, value, bold(17.0)) + wide(ui, change, bold(15.0));
+    begin_group(ui, texts + 2.0 * (ui.spacing().item_spacing.x + ui.spacing().button_padding.x));
+    ui.label(small(label));
+    ui.label(strong(value));
+    quiet(ui, change)
+}
+
 /// Choices that break into several lines when there is not enough room.
 pub fn chips(ui: &mut Ui, options: &[(String, bool)]) -> Option<usize> {
     let mut hit = None;
@@ -509,5 +546,39 @@ mod tests {
         }
         // The frame around whatever has the keyboard.
         assert!(contrast(TEXT, BG) >= 3.0 && contrast(TEXT, PANEL) >= 3.0);
+    }
+
+    #[test]
+    fn groups_never_run_over_the_edge() {
+        let ctx = Context::default();
+        theme(&ctx);
+        for language in crate::texts::Language::ALL {
+            let t = language.texts();
+            for width in (385..1400).step_by(5) {
+                let size = vec2(width as f32, 600.0);
+                let input = egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), size)),
+                    ..Default::default()
+                };
+                let mut right = 0.0;
+                let out = ctx.run_ui(input, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        field(ui, &mut String::new(), t.player, 180.0);
+                        labelled_value(
+                            ui,
+                            t.clock_label,
+                            &t.control(crate::settings::Settings::default().control),
+                            t.change,
+                        );
+                        labelled_choice(ui, t.your_colour, &[(t.white, true), (t.random, false), (t.black, false)]);
+                        let all = [t.cap_plain, t.cap_short, t.cap_full, t.cap_cinema].map(|name| (name, false));
+                        labelled_choice(ui, t.captures, &all);
+                        right = ui.min_rect().right();
+                    });
+                });
+                out.drop_without_applying_deltas();
+                assert!(right <= size.x, "{} at {width}: {right}", language.name());
+            }
+        }
     }
 }

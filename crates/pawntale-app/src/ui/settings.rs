@@ -77,7 +77,7 @@ fn left(ui: &mut Ui, s: &mut Shared) {
             }
         });
         ui.label(text(t.set_captures));
-        captures(ui, s);
+        captures(ui, s, None);
         ui.label(small(t.set_captures_more));
         if !s.settings.child {
             ui.label(small(t.set_cinema_more));
@@ -86,7 +86,7 @@ fn left(ui: &mut Ui, s: &mut Shared) {
 }
 
 /// How captures are shown. The cinema first asks whether everybody is old enough, and children do not even see its name.
-pub fn captures(ui: &mut Ui, s: &mut Shared) {
+pub fn captures(ui: &mut Ui, s: &mut Shared, label: Option<&str>) {
     let t = s.t();
     let all = [
         (Captures::Plain, t.cap_plain),
@@ -97,7 +97,11 @@ pub fn captures(ui: &mut Ui, s: &mut Shared) {
     let all = if s.settings.child { &all[..3] } else { &all };
     let now = s.settings.allowed(s.settings.captures);
     let shown: Vec<_> = all.iter().map(|&(c, name)| (name, now == c)).collect();
-    match choice(ui, &shown).map(|i| all[i].0) {
+    let hit = match label {
+        Some(label) => labelled_choice(ui, label, &shown),
+        None => choice(ui, &shown),
+    };
+    match hit.map(|i| all[i].0) {
         Some(Captures::Cinema) if now != Captures::Cinema => s.nav.dialog = Some(Dialog::Cinema),
         Some(c) => s.settings.captures = c,
         None => {}

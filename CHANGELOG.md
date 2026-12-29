@@ -1,5 +1,9 @@
 # Changes
 
+## Next version
+
+- The window for inviting somebody now fits at every size. The choices for colour and captures ran over the right edge, and cut off the buttons for joining and inviting, too
+
 ## 1.3.0
 
 - **New characters.** All six are new figures with real proportions, for players who have grown out of toys: soldiers and kings in worn steel, a bishop with a long beard and a staff, a rook in heavy plates with an axe, and a queen in a dark gown. Each still wears its chess piece
