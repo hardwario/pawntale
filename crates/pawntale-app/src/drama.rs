@@ -16,7 +16,11 @@ use std::{
 };
 
 use bevy::{
-    camera::visibility::NoFrustumCulling, gltf::Gltf, light::EnvironmentMapLight, prelude::*, window::RequestRedraw,
+    camera::visibility::NoFrustumCulling,
+    gltf::{Gltf, GltfMaterial},
+    light::EnvironmentMapLight,
+    prelude::*,
+    window::RequestRedraw,
     world_serialization::WorldInstanceReady,
 };
 use pawntale_core::{
@@ -27,7 +31,7 @@ use pawntale_core::{
 use crate::{
     board::Piece,
     camera::{PLAIN, SKY, SUN, View, place, smooth},
-    costume::{CROWN, ROLES, STAR, STONE, Worn, characters, costume, dye, finishes, finishes_of, glow, halve, worn},
+    costume::{self, FILES, ROLES, build, finishes, glow},
     effects::{self, Bit, Lay, Sparks, Sprite, Way, dice, round},
     settings::Captures,
     sound::{Sound, Sounds},
@@ -35,8 +39,11 @@ use crate::{
 use cinema::{Break, Limb, Marks, Props, Rubble, Skin, skins};
 pub use cinema::{Fate, Finger, Loose};
 
-/// Height of a character compared to its file. A king is about 1.5 squares high.
-const SIZE: f32 = 0.6;
+/// How many squares a metre of the files is. The king is about 1.6 squares high.
+const SIZE: f32 = 0.8;
+/// Where the chest and the neck of a figure are.
+const CHEST: f32 = 1.0;
+const NECK: f32 = 1.2;
 
 pub fn plugin(app: &mut App) {
     app.add_plugins(effects::plugin)
@@ -81,7 +88,7 @@ const FOLLOWED: [&str; 7] = [HAND, "lowerleg.r", "toes.r", "head", "upperarm.r",
 fn attack(role: Role) -> Attack {
     let usual = Attack {
         approach: Approach::Run,
-        reach: 0.85,
+        reach: 0.95,
         clip: "",
         hit: 0.5,
         push: 0.22,
@@ -91,46 +98,42 @@ fn attack(role: Role) -> Attack {
         swing: 0.3,
     };
     match role {
-        // Runs up and thrusts with the spear.
+        // Thrusts with the spear. It is longer than the way, so the victim is pushed back by it.
         Role::Pawn => Attack {
-            reach: 1.15,
-            clip: "1H_Melee_Attack_Stab",
-            hit: 0.6,
-            edge: Some([(HAND, 0.85), (HAND, 1.5)]),
-            swing: 0.16,
+            reach: 1.5,
+            clip: "Stab",
+            hit: 0.5,
+            push: 0.45,
+            edge: Some([(HAND, 0.9), (HAND, 1.3)]),
+            swing: 0.12,
             ..usual
         },
         // Leaps and strikes with the sword while landing.
         Role::Knight => Attack {
             approach: Approach::Leap,
-            clip: "1H_Melee_Attack_Slice_Diagonal",
-            hit: 0.45,
-            edge: Some([(HAND, 0.3), (HAND, 1.42)]),
-            swing: 0.24,
+            clip: "Slice",
+            hit: 0.43,
+            edge: Some([(HAND, 0.25), (HAND, 0.97)]),
+            swing: 0.16,
             ..usual
         },
         // Stays away and throws a ball of light.
-        Role::Bishop => Attack { reach: 2.0, clip: "Spellcast_Shoot", hit: 0.75, push: 0.35, bolt: true, ..usual },
-        // Whirls around with the axe.
-        Role::Rook => Attack {
-            reach: 0.95,
-            clip: "2H_Melee_Attack_Spin",
-            hit: 0.9,
-            push: 0.3,
-            edge: Some([(HAND, 0.45), (HAND, 1.3)]),
-            swing: 0.6,
-            ..usual
-        },
+        Role::Bishop => Attack { reach: 2.0, clip: "Shoot", hit: 0.75, push: 0.35, bolt: true, ..usual },
+        // Brings the axe down with both hands.
+        Role::Rook => {
+            Attack { clip: "Crush", hit: 0.9, push: 0.3, edge: Some([(HAND, 0.3), (HAND, 0.74)]), swing: 0.2, ..usual }
+        }
         // Lifts the victim with her wand and lets it drop.
-        Role::Queen => Attack { reach: 1.3, clip: "Spellcast_Raise", hit: 1.35, push: 0.1, lifts: true, ..usual },
+        Role::Queen => Attack { reach: 1.4, clip: "Raise", hit: 1.35, push: 0.1, lifts: true, ..usual },
         // Walks up with dignity, then kicks.
         Role::King => Attack {
             approach: Approach::March,
-            clip: "Unarmed_Melee_Attack_Kick",
+            reach: 0.85,
+            clip: "Kick",
             hit: 0.42,
             push: 0.75,
-            edge: Some([("lowerleg.r", 0.0), ("toes.r", 0.12)]),
-            swing: 0.2,
+            edge: Some([("lowerleg.r", 0.0), ("toes.r", 0.1)]),
+            swing: 0.16,
             ..usual
         },
     }
@@ -145,44 +148,48 @@ struct Defeat {
 
 fn defeat(role: Role) -> Defeat {
     match role {
-        // Flies away head over heels.
-        Role::Pawn => Defeat { length: 1.0, clips: &[(0.0, "Death_A")] },
+        // Is thrown back and stays on the ground.
+        Role::Pawn => Defeat { length: 1.35, clips: &[(0.0, "Fall")] },
         // Staggers, then falls in full armour.
-        Role::Knight => Defeat { length: 1.9, clips: &[(0.0, "Hit_A"), (0.4, "Death_B")] },
-        // Spins up into the air and is gone.
-        Role::Bishop => Defeat { length: 1.35, clips: &[(0.0, "Hit_B"), (0.4, "Jump_Idle")] },
-        // Sees stars, sways and falls like a tree.
-        Role::Rook => Defeat { length: 1.9, clips: &[(0.0, "Hit_B"), (0.75, "Idle"), (1.05, "Death_A")] },
-        // Sits down and vanishes in sparkles.
-        Role::Queen | Role::King => Defeat { length: 1.6, clips: &[(0.0, "Hit_A"), (0.35, "Sit_Floor_Down")] },
+        Role::Knight => Defeat { length: 1.95, clips: &[(0.0, "HitA"), (0.25, "Collapse")] },
+        // Is carried up into the light.
+        Role::Bishop => Defeat { length: 1.5, clips: &[(0.0, "HitB"), (0.4, "Float")] },
+        // Sways and falls like a tower.
+        Role::Rook => Defeat { length: 1.95, clips: &[(0.0, "HitB"), (0.8, "Fall")] },
+        // Goes down on the knees.
+        Role::Queen | Role::King => Defeat { length: 1.7, clips: &[(0.0, "HitA"), (0.35, "Kneel")] },
     }
 }
 
-/// Where the victim is after `u` seconds: how far it was pushed (0 to 1 of the attack's push), how high it is, how much
-/// it leans back and turns, and its size.
+/// How long somebody takes to turn into light.
+const FADE: f32 = 0.5;
+
+/// Where the victim is after `u` seconds: how far it was pushed (0 to 1 of the attack's push) and thrown (in squares),
+/// how high it is, how much it leans back and turns, and how much of it is still there.
 struct Pose {
     back: f32,
+    away: f32,
     up: f32,
     lean: f32,
     turn: f32,
-    size: f32,
+    there: f32,
 }
 
 fn fall(role: Role, u: f32) -> Pose {
     let end = defeat(role).length;
-    let still =
-        Pose { back: smooth(0.0, 0.2, u), up: 0.0, lean: 0.0, turn: 0.0, size: 1.0 - smooth(end - 0.2, end, u) };
+    let there = 1.0 - smooth(end - FADE, end - 0.02, u);
+    let still = Pose { back: smooth(0.0, 0.14, u), away: 0.0, up: 0.0, lean: 0.0, turn: 0.0, there };
     match role {
         Role::Pawn => {
-            let k = (u / end).clamp(0.0, 1.0);
-            Pose { back: 1.0 + 5.0 * k, up: 1.5 * (k * PI).sin(), lean: k * TAU * 1.25, ..still }
+            let k = (u / 0.5).clamp(0.0, 1.0);
+            Pose { away: 0.7 * k * (2.0 - k), up: 0.26 * (k * PI).sin(), ..still }
         }
         Role::Bishop => {
             let k = smooth(0.35, end, u);
-            Pose { up: 1.1 * k * k, turn: k * k * 22.0, size: 1.0 - smooth(0.75, end, u), ..still }
+            Pose { up: 0.6 * k, turn: 1.4 * k, ..still }
         }
         Role::Rook => {
-            Pose { lean: 0.13 * (u * 9.0).sin() * smooth(0.1, 0.5, u) * (1.0 - smooth(0.95, 1.1, u)), ..still }
+            Pose { lean: 0.07 * (u * 7.0).sin() * smooth(0.1, 0.4, u) * (1.0 - smooth(0.7, 0.9, u)), ..still }
         }
         _ => still,
     }
@@ -254,14 +261,14 @@ impl Plan {
         let way = (distance - a.reach).max(0.0);
         if style == Captures::Full {
             // From the top view the camera first needs a moment to come down.
-            let enter = 0.45 * from_top;
-            let run = enter + 0.55;
-            let speed = if a.approach == Approach::March { 2.2 } else { 5.0 };
-            let strike = run + (way / speed).clamp(0.2, 1.0);
+            let enter = 0.4 * from_top;
+            let run = enter + 0.5;
+            let speed = if a.approach == Approach::March { 2.4 } else { 5.0 };
+            let strike = run + (way / speed).clamp(0.2, 0.9);
             let hit = strike + a.hit;
             let gone = hit + d.length;
-            let home = gone + 0.3;
-            return Self { enter, run, strike, hit, gone, home, end: home + 0.9, pace: 1.0, fall: 1.0 };
+            let home = gone + 0.25;
+            return Self { enter, run, strike, hit, gone, home, end: home + 0.7, pace: 1.0, fall: 1.0 };
         }
         let pace = (a.hit / 0.5).max(1.6);
         let enter = 0.25 * from_top;
@@ -317,8 +324,9 @@ pub struct Acting;
 pub struct Actor {
     kind: (Side, Role),
     player: Option<Entity>,
-    crown: Option<Entity>,
-    cape: Option<Entity>,
+    crown: Option<(Entity, Handle<Mesh>)>,
+    /// The three hinges of the cape, from the shoulders down.
+    cape: Vec<Entity>,
     /// Where effects begin.
     bones: HashMap<&'static str, Entity>,
     clips: HashMap<String, AnimationNodeIndex>,
@@ -326,6 +334,8 @@ pub struct Actor {
     /// Everything that can be seen of the character, and how it looks in the four skins of the cinema.
     looks: Vec<(Entity, [Handle<StandardMaterial>; 4])>,
     skin: Skin,
+    /// How much of the character is there, and in which skin. The rest has turned into light.
+    shown: (f32, Skin),
     /// What has been cut off, and what covers the cuts.
     lost: Vec<Entity>,
     caps: Vec<Entity>,
@@ -352,15 +362,15 @@ struct Falling {
     way: Vec3,
 }
 
-/// Something to wear: the bone that carries it, its shape, and whether the king loses it.
-type Piecework = (&'static str, Handle<Mesh>, bool);
+type Look = [Handle<StandardMaterial>; 4];
 
 #[derive(Resource)]
 pub struct Wardrobe {
-    files: HashMap<&'static str, Handle<Gltf>>,
-    worn: HashMap<(Side, Role), Vec<Piecework>>,
+    files: [Handle<Gltf>; 6],
+    /// How everybody looks, and the stones in their staffs. Empty until the files are here.
+    looks: HashMap<(Side, Role), [Look; 2]>,
     /// The colours are in the shapes. There is one for every skin.
-    painted: [Handle<StandardMaterial>; 4],
+    painted: Look,
     props: Props,
 }
 
@@ -371,15 +381,7 @@ pub fn load(
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let files = characters().into_iter().map(|c| (c, server.load(format!("characters/{c}.glb")))).collect();
-    // All costumes together take a tenth of a second, so they are made at the same time.
-    let sewn = std::thread::scope(|all| {
-        let who = Side::ALL.into_iter().flat_map(|s| ROLES.map(|r| (s, r)));
-        let work: Vec<_> = who.map(|(s, r)| ((s, r), all.spawn(move || worn(r, s)))).collect();
-        work.into_iter().map(|(who, w)| (who, w.join().expect("a costume"))).collect::<Vec<_>>()
-    });
-    let mut hang = |all: Vec<Worn>| all.into_iter().map(|w| (w.bone, meshes.add(w.mesh), w.falls)).collect();
-    let worn = sewn.into_iter().map(|(who, all)| (who, hang(all))).collect();
+    let files = FILES.map(|c| server.load(format!("characters/{c}.glb")));
     let painted = materials.add(StandardMaterial {
         // The picture says how much of both a place has.
         metallic_roughness_texture: Some(images.add(finishes())),
@@ -390,20 +392,54 @@ pub fn load(
         ..default()
     });
     let props = Props::new(&mut meshes, &mut materials, &painted);
-    let painted = skins(&mut materials, &painted);
+    let painted = skins(&mut materials, &painted, None);
     let sparks = Sparks::load(&mut commands, &mut meshes, &mut images, &mut materials);
     commands.insert_resource(sparks);
     let rubble = Rubble::new(&mut commands, &mut meshes, painted[0].clone());
     commands.insert_resource(rubble);
-    commands.insert_resource(Wardrobe { files, worn, painted, props });
+    commands.insert_resource(Wardrobe { files, looks: HashMap::new(), painted, props });
+}
+
+/// Makes the pictures of all figures ready for the graphics card. There are 24 large ones, so it happens at the same time.
+fn develop(files: &[&Gltf], looks: &Assets<GltfMaterial>, images: &mut Assets<Image>) {
+    let mut all: Vec<(AssetId<Image>, bool)> = vec![];
+    for look in files.iter().flat_map(|f| f.named_materials.values()).filter_map(|h| looks.get(h)) {
+        let plain = [&look.normal_map_texture, &look.metallic_roughness_texture, &look.occlusion_texture];
+        let with_kind = plain.into_iter().map(|p| (p, false)).chain([(&look.base_color_texture, true)]);
+        for (id, paint) in with_kind.filter_map(|(p, paint)| Some((p.as_ref()?.id(), paint))) {
+            if all.iter().all(|a| a.0 != id) {
+                all.push((id, paint));
+            }
+        }
+    }
+    let grain = costume::grain();
+    let taken = all.into_iter().filter_map(|(id, paint)| Some((id, paint, std::mem::take(&mut *images.get_mut(id)?))));
+    let mut taken: Vec<_> = taken.collect();
+    std::thread::scope(|work| {
+        for (_, paint, image) in &mut taken {
+            let grain = &grain;
+            work.spawn(move || {
+                if *paint {
+                    costume::crumble(image, grain);
+                }
+                costume::shrink(image);
+            });
+        }
+    });
+    for (id, _, image) in taken {
+        if let Err(why) = images.insert(id, image) {
+            warn!("a picture of a figure is lost: {why}");
+        }
+    }
 }
 
 /// Puts all twelve characters behind the scenes once their files are loaded, so a capture starts without waiting.
 fn hire(
     mut commands: Commands,
-    wardrobe: Res<Wardrobe>,
+    mut wardrobe: ResMut<Wardrobe>,
     server: Res<AssetServer>,
-    gltfs: Res<Assets<Gltf>>,
+    (gltfs, drafts): (Res<Assets<Gltf>>, Res<Assets<GltfMaterial>>),
+    (mut images, mut materials): (ResMut<Assets<Image>>, ResMut<Assets<StandardMaterial>>),
     mut graphs: ResMut<Assets<AnimationGraph>>,
     actors: Query<(Entity, &mut Actor)>,
     theatre: Res<Theatre>,
@@ -412,16 +448,24 @@ fn hire(
 ) {
     // The app sleeps when nothing happens, but not before everybody has arrived. If a file is missing, nobody comes:
     // the game goes on with plain captures and must not wait for ever.
-    let mut files = wardrobe.files.values();
-    if !theatre.ready(&actors) && !files.any(|h| server.recursive_dependency_load_state(h).is_failed()) {
+    if !theatre.ready(&actors) && !wardrobe.files.iter().any(|h| server.recursive_dependency_load_state(h).is_failed())
+    {
         redraw.write(RequestRedraw);
     }
-    if *done || !wardrobe.files.values().all(|h| server.is_loaded_with_dependencies(h)) {
+    if *done || !wardrobe.files.iter().all(|h| server.is_loaded_with_dependencies(h)) {
         return;
     }
     *done = true;
+    develop(&wardrobe.files.iter().filter_map(|h| gltfs.get(h)).collect::<Vec<_>>(), &drafts, &mut images);
     for kind in Side::ALL.into_iter().flat_map(|s| ROLES.map(|r| (s, r))) {
-        let Some(file) = gltfs.get(&wardrobe.files[costume(kind.1).file]) else { continue };
+        let Some(file) = gltfs.get(&wardrobe.files[kind.1 as usize - 1]) else { continue };
+        let pale = costume::painted(file, Side::White, &drafts).and_then(|m| m.base_color_texture);
+        let look = costume::painted(file, kind.0, &drafts).unwrap_or_default();
+        let both = [(look, pale), (costume::gem(kind.1), None)].map(|(m, pale)| {
+            let own = materials.add(m);
+            skins(&mut materials, &own, pale)
+        });
+        wardrobe.looks.insert(kind, both);
         let (names, clips): (Vec<_>, Vec<_>) =
             file.named_animations.iter().map(|(n, c)| (n.to_string(), c.clone())).unzip();
         let (graph, nodes) = AnimationGraph::from_clips(clips);
@@ -430,12 +474,13 @@ fn hire(
             kind,
             player: None,
             crown: None,
-            cape: None,
+            cape: vec![],
             bones: HashMap::new(),
             clips,
             playing: "",
             looks: vec![],
             skin: Skin::Own,
+            shown: (1.0, Skin::Own),
             lost: vec![],
             caps: vec![],
             wind: 0.0,
@@ -470,68 +515,52 @@ fn dress(
     ready: On<WorldInstanceReady>,
     mut commands: Commands,
     wardrobe: Res<Wardrobe>,
-    mut images: ResMut<Assets<Image>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
-    mut dyed: Local<HashMap<(Side, Role), [Handle<StandardMaterial>; 4]>>,
-    looks: Query<&MeshMaterial3d<StandardMaterial>>,
     mut actors: Query<&mut Actor>,
     children: Query<&Children>,
-    parts: Query<(Option<&Name>, Option<&ChildOf>, Has<AnimationPlayer>, Has<Mesh3d>)>,
+    parts: Query<(Option<&Name>, Option<&ChildOf>, Has<AnimationPlayer>, Option<&Mesh3d>)>,
 ) {
     let Ok(mut actor) = actors.get_mut(ready.entity) else { return };
-    let (side, role) = actor.kind;
-    let look = costume(role);
+    let Some([own, gem]) = wardrobe.looks.get(&actor.kind) else { return };
+    let mut hinges = [None; 3];
     for e in children.iter_descendants(ready.entity) {
-        let Ok((name, parent, plays, has_mesh)) = parts.get(e) else { continue };
+        let Ok((name, parent, plays, mesh)) = parts.get(e) else { continue };
         if plays {
             actor.player = Some(e);
             commands.entity(e).insert(AnimationTransitions::new());
         }
-        if has_mesh {
-            commands.entity(e).insert(NoFrustumCulling);
-        }
-        if let Ok(MeshMaterial3d(plain)) = looks.get(e) {
-            let made = dyed.get(&actor.kind).cloned().or_else(|| {
-                let mut material = materials.get(plain)?.clone();
-                let mut picture = images.get(material.base_color_texture.as_ref()?)?.clone();
-                let (width, height) = (picture.width(), picture.height());
-                let data = picture.data.as_mut()?;
-                dye(data, width as usize, role, side);
-                *data = halve(data, width as usize);
-                (picture.texture_descriptor.size.width, picture.texture_descriptor.size.height) =
-                    (width / 2, height / 2);
-                material.base_color_texture = Some(images.add(picture));
-                material.metallic_roughness_texture = Some(images.add(finishes_of(role)));
-                (material.perceptual_roughness, material.metallic) = (1.0, 1.0);
-                let own = materials.add(material);
-                Some(skins(&mut materials, &own))
-            });
-            if let Some(all) = made {
-                dyed.insert(actor.kind, all.clone());
-                commands.entity(e).insert(MeshMaterial3d(all[0].clone()));
-                actor.looks.push((e, all));
+        let name = name.map_or("", |n| n.as_str());
+        if let Some(mesh) = mesh {
+            let holder = parent.and_then(|p| parts.get(p.parent()).ok()).and_then(|p| p.0).map_or("", |n| n.as_str());
+            let look = if holder == "Gem" { gem } else { own };
+            commands.entity(e).insert((NoFrustumCulling, MeshMaterial3d(look[0].clone())));
+            actor.looks.push((e, look.clone()));
+            if holder == "Crown" {
+                actor.crown = Some((e, mesh.0.clone()));
             }
         }
-        let name = name.map_or("", |n| n.as_str());
-        let holder = parent.and_then(|p| parts.get(p.parent()).ok()).and_then(|p| p.0).map_or("", |n| n.as_str());
-        if ["head", "handslot.l", "handslot.r"].contains(&holder) && !look.props.contains(&name) {
-            commands.entity(e).insert(Visibility::Hidden);
-        }
-        if name.ends_with("_Cape") {
-            actor.cape = Some(e);
+        if let Some(i) = HINGES.iter().position(|h| *h == name) {
+            hinges[i] = Some(e);
         }
         if let Some(bone) = FOLLOWED.into_iter().find(|b| *b == name) {
             actor.bones.insert(bone, e);
         }
-        for (_, mesh, falls) in wardrobe.worn[&(side, role)].iter().filter(|w| w.0 == name) {
-            let shape = (Mesh3d(mesh.clone()), MeshMaterial3d(wardrobe.painted[0].clone()));
-            let at = Transform::from_xyz(0.0, if *falls { CROWN } else { 0.0 }, 0.0);
-            let worn = commands.spawn((shape, at, NoFrustumCulling, ChildOf(e))).id();
-            actor.looks.push((worn, wardrobe.painted.clone()));
-            if *falls {
-                actor.crown = Some(worn);
-            }
-        }
+    }
+    actor.cape = hinges.into_iter().flatten().collect();
+}
+
+/// The joints of a cape that only the wind moves.
+const HINGES: [&str; 3] = ["wind.1", "wind.2", "wind.3"];
+
+/// Shows only a part of somebody. The rest crumbles away along the grain of the pictures.
+fn dissolve(
+    materials: &mut Assets<StandardMaterial>,
+    look: &Handle<StandardMaterial>,
+    there: f32,
+    light: Option<LinearRgba>,
+) {
+    if let Some(mut m) = materials.get_mut(look) {
+        m.alpha_mode = AlphaMode::Mask(1.0 - there);
+        m.emissive = light.unwrap_or(m.emissive);
     }
 }
 
@@ -590,7 +619,7 @@ impl Theatre {
         commands.entity(winner).insert(Acting);
         commands.entity(loser).remove::<Piece>();
         let way = (foe - from).normalize_or(Vec3::NEG_Z);
-        (view.close, view.lift) = (if style >= Captures::Full { 1.0 } else { 0.0 }, 0.0);
+        (view.close, view.lift) = (if style >= Captures::Full { NEAR } else { 0.0 }, 0.0);
         let back = fate.map_or(attack(step.role).reach, |f| f.story().reach * 0.8).min(far) * 0.42;
         (view.scene, view.focus_at, view.focus_yaw) = (true, foe - way * back, side_view(view.yaw_to, way));
         let hero = Part { body: winner, kind: (step.side, step.role), from, to };
@@ -627,7 +656,7 @@ impl Theatre {
         commands.entity(body).insert(Acting);
         commands.entity(king.0).insert(Acting);
         let way = (king.1 - at).normalize_or(Vec3::NEG_Z);
-        (view.close, view.lift) = (if style >= Captures::Full { 1.0 } else { 0.0 }, 0.0);
+        (view.close, view.lift) = (if style >= Captures::Full { NEAR } else { 0.0 }, 0.0);
         (view.scene, view.focus_at, view.focus_yaw) = (true, king.1, side_view(view.yaw_to, way));
         let plan = Plan::finale(style, 1.0 - view.tilt);
         let hero = Part { body, kind: (side, role), from: at, to: at };
@@ -679,8 +708,8 @@ impl Theatre {
                 if let Some(p) = a.player {
                     commands.entity(p).remove::<AnimationGraphHandle>();
                 }
-                if let Some(c) = a.crown {
-                    commands.entity(c).insert(Visibility::Inherited);
+                if let Some((c, _)) = &a.crown {
+                    commands.entity(*c).insert(Visibility::Inherited);
                 }
                 // Everybody is whole again.
                 for e in a.lost.drain(..) {
@@ -699,6 +728,9 @@ impl Theatre {
     }
 }
 
+/// How far the camera goes down to a fight. The board and the other pieces have to stay in the picture.
+const NEAR: f32 = 0.72;
+
 /// How far the camera has to walk around the board to see both fighters from the side instead of from behind.
 fn side_view(yaw: f32, way: Vec3) -> f32 {
     let ahead = Quat::from_rotation_y(yaw) * Vec3::NEG_Z;
@@ -714,22 +746,19 @@ fn towards(view: &View, way: Vec3) -> Vec3 {
     across * across.dot(eye).signum()
 }
 
-/// Grows from 0 to 1 with a small overshoot, which looks like popping up.
-fn pop(a: f32, b: f32, t: f32) -> f32 {
-    let x = ((t - a) / (b - a)).clamp(0.0, 1.0) - 1.0;
-    1.0 + 2.7 * x * x * x + 1.7 * x * x
-}
-
-/// A body that swings after a landing or a hit: 1 is its usual height. `t` is the time since then.
+/// A body gives way a little after a landing or a hit: 1 is its usual height. `t` is the time since then.
 fn wobble(t: f32, much: f32) -> f32 {
-    if t < 0.0 { 1.0 } else { 1.0 - much * (-7.0 * t).exp() * (t * 17.0).cos() }
+    if t < 0.0 { 1.0 } else { 1.0 - much * (-9.0 * t).exp() * (t * 13.0).cos() }
 }
 
 /// What a character does at one moment.
+#[derive(Clone, Copy)]
 struct Act {
     at: Vec3,
     turn: Quat,
     size: f32,
+    /// How much of the body can be seen. The rest is light.
+    there: f32,
     /// How tall the body is compared to usual. It gets thinner when it is stretched.
     stretch: f32,
     clip: &'static str,
@@ -738,11 +767,19 @@ struct Act {
     speed: f32,
 }
 
-const REPEATED: [&str; 7] = ["Idle", "Running_A", "Walking_A", "Jump_Idle", "Cheer", "Sit_Floor_Idle", "Unarmed_Idle"];
+const REPEATED: [&str; 7] = ["Idle", "Run", "Walk", "Float", "Leap", "KneelIdle", "Panic"];
 
 impl Scene {
     fn way(&self) -> Vec3 {
         (self.foe - self.cast[0].from).normalize_or(Vec3::NEG_Z)
+    }
+
+    /// How much of somebody is there who comes at the beginning and leaves at the end.
+    fn there(&self) -> f32 {
+        let (t, p) = (self.time, &self.plan);
+        let first = p.run - p.enter;
+        let last = (p.end - p.home).min(FADE + 0.1);
+        smooth(p.enter + 0.05 * first, p.enter + 0.9 * first, t) * (1.0 - smooth(p.end - last, p.end - 0.08, t))
     }
 
     fn capture(&self) -> [Act; 2] {
@@ -752,33 +789,29 @@ impl Scene {
         let ahead = Quat::from_rotation_y(way.x.atan2(way.z));
         let reach = self.doom().map_or(a.reach, |(fate, h)| fate.away(h));
         let stop = self.foe - way * reach.min(hero.from.distance(self.foe));
-        let first = p.run - p.enter;
-        let enter = pop(p.enter + 0.18 * first, p.enter + 0.73 * first, t);
         let run = ((t - p.run) / (p.strike - p.run)).clamp(0.0, 1.0);
         let mut at = hero.from.lerp(stop, run).lerp(hero.to, smooth(p.gone - 0.1, p.home, t));
         if a.approach == Approach::Leap {
-            at.y += 1.1 * (run * PI).sin();
+            at.y += 0.95 * (run * PI).sin();
         }
         let moves = hero.from.distance(stop) > 0.05;
+        // Nobody strolls over a long way at the end.
+        let back = if a.approach == Approach::March || reach < 0.5 { "Walk" } else { "Run" };
         let clip = match t {
             t if t < p.run => "Idle",
             t if t < p.strike - 0.05 && moves => match a.approach {
-                Approach::Run => "Running_A",
-                Approach::Leap => "Jump_Idle",
-                Approach::March => "Walking_A",
+                Approach::Run => "Run",
+                Approach::Leap => "Leap",
+                Approach::March => "Walk",
             },
             t if t < p.strike - 0.05 => "Idle",
             t if t < p.gone - 0.1 => a.clip,
-            t if t < p.home => "Walking_A",
-            _ => "Cheer",
+            t if t < p.home => back,
+            _ => "Victory",
         };
-        let size = enter * (1.0 - smooth(p.end - 0.38, p.end - 0.22, t));
-        let mut stretch = wobble(t - p.enter - 0.45 * first, 0.16);
-        if a.approach == Approach::Leap {
-            // Long in the air and short after the landing.
-            stretch *= (1.0 + 0.16 * (run * TAU).sin().abs() * f32::from(run < 1.0)) * wobble(t - p.strike, 0.24);
-        }
-        let hero_act = Act { at, turn: ahead, size, stretch, clip, seek: None, speed: p.pace };
+        let there = self.there();
+        let stretch = if a.approach == Approach::Leap { wobble(t - p.strike, 0.05) } else { 1.0 };
+        let hero_act = Act { at, turn: ahead, size: 1.0, there, stretch, clip, seek: None, speed: p.pace };
 
         let u = (t - p.hit) * p.fall;
         let d = defeat(victim.kind.1);
@@ -789,21 +822,18 @@ impl Scene {
             0.0
         };
         let back = Quat::from_rotation_y(PI) * ahead;
-        let axis = way.cross(Vec3::Y);
-        let half = Vec3::Y * 0.45;
-        // Leaning turns the body around its middle, so that somebody who flies away does not sink into the board.
-        let lean = Quat::from_axis_angle(axis, -pose.lean);
-        let middle = if victim.kind.1 == Role::Pawn { half - lean * half } else { Vec3::ZERO };
+        let lean = Quat::from_axis_angle(way.cross(Vec3::Y), -pose.lean);
         let clip = if t < p.hit {
-            if lift > 0.0 { "Jump_Idle" } else { "Idle" }
+            if lift > 0.0 { "Float" } else { "Idle" }
         } else {
             d.clips.iter().rev().find(|c| u >= c.0).map_or("Idle", |c| c.1)
         };
         let victim_act = Act {
-            at: self.foe + way * a.push * pose.back + Vec3::Y * (pose.up + 0.95 * lift) + middle,
-            turn: lean * back * Quat::from_rotation_y(pose.turn + lift * 2.5),
-            size: enter * if t < p.hit { 1.0 } else { pose.size },
-            stretch: wobble(t - p.enter - 0.45 * first, 0.16) * wobble(t - p.hit, 0.22),
+            at: self.foe + way * (a.push * pose.back + pose.away) + Vec3::Y * (pose.up + 0.55 * lift),
+            turn: lean * back * Quat::from_rotation_y(pose.turn + lift * 0.7),
+            size: 1.0,
+            there: if t < p.hit { there } else { pose.there },
+            stretch: wobble(t - p.hit, 0.05),
             clip,
             seek: None,
             speed: p.fall,
@@ -817,25 +847,22 @@ impl Scene {
     fn finale(&self) -> [Act; 2] {
         let (t, p, way) = (self.time, &self.plan, self.way());
         let ahead = Quat::from_rotation_y(way.x.atan2(way.z));
-        let first = p.run - p.enter;
-        let size =
-            pop(p.enter + 0.18 * first, p.enter + 0.73 * first, t) * (1.0 - smooth(p.end - 0.38, p.end - 0.22, t));
-        let hero = if t < p.hit { "Idle" } else { "Cheer" };
-        // The king looks around, sees that there is no way out, and sits down.
+        let there = self.there();
+        let hero = if t < p.hit { "Idle" } else { "Victory" };
+        // The king looks around, sees that there is no way out, and goes down on the knees.
         let look = (t - p.run) / (p.strike - p.run);
-        let turn = if look > 0.0 && look < 1.0 { 0.9 * (look * TAU).sin() } else { 0.0 };
+        let turn = if look > 0.0 && look < 1.0 { 0.5 * (look * TAU).sin() } else { 0.0 };
         let king = match t {
-            t if t < p.strike => "Unarmed_Idle",
-            t if t < p.strike + 0.95 / p.pace => "Sit_Floor_Down",
-            _ => "Sit_Floor_Idle",
+            t if t < p.strike => "Idle",
+            t if t < p.strike + 0.95 / p.pace => "Kneel",
+            _ => "KneelIdle",
         };
-        let half = Quat::from_rotation_y(PI) * ahead;
-        let stretch = wobble(t - p.enter - 0.45 * first, 0.16);
-        let turn = half * Quat::from_rotation_y(turn);
-        let king = Act { at: self.foe, turn, size, stretch, clip: king, seek: None, speed: p.pace };
-        // In the cinema, the king has some time to sit there before the ground opens.
-        let king = if self.doom().is_some_and(|d| d.1 > 0.95) { self.doomed(king) } else { king };
-        [Act { at: self.cast[0].from, turn: ahead, size, stretch, clip: hero, seek: None, speed: p.pace }, king]
+        let turn = Quat::from_rotation_y(PI) * ahead * Quat::from_rotation_y(turn);
+        let one = Act { at: self.foe, turn, size: 1.0, there, stretch: 1.0, clip: king, seek: None, speed: p.pace };
+        // In the cinema, the king has some time to kneel there before the ground opens.
+        let king = if self.doom().is_some_and(|d| d.1 > 0.5) { self.doomed(one) } else { one };
+        let hero = Act { at: self.cast[0].from, turn: ahead, clip: hero, ..one };
+        [hero, king]
     }
 
     /// Clouds, sparks and sounds with their times, in order.
@@ -853,15 +880,17 @@ impl Scene {
                 (p.hit, hero.from, Spot),
                 (party, self.foe, Confetti),
                 (party + 0.8, hero.from, Confetti),
-                (p.end - 0.32, hero.from, Cloud),
-                (p.end - 0.32, self.foe, Cloud),
+                (p.end - 0.45, hero.from, Leave),
             ];
+            if self.fate.is_none() {
+                all.push((p.end - 0.45, self.foe, Leave));
+            }
             all.extend(self.events());
             all.sort_by(|a, b| a.0.total_cmp(&b.0));
             return all;
         }
         let a = attack(hero.kind.1);
-        let chest = self.foe + Vec3::Y * 0.6;
+        let chest = self.foe + Vec3::Y * CHEST;
         let mut all =
             vec![(p.enter + 0.05, hero.from, Enter(hero.kind.1)), (p.enter + 0.05, self.foe, Enter(victim.kind.1))];
         if a.approach == Approach::Leap {
@@ -870,7 +899,7 @@ impl Scene {
         }
         if self.fate.is_some() {
             all.extend(self.events());
-            all.push((p.end - 0.32, hero.to, Cloud));
+            all.push((p.end - 0.45, hero.to, Leave));
             all.sort_by(|a, b| a.0.total_cmp(&b.0));
             return all;
         }
@@ -883,18 +912,20 @@ impl Scene {
             all.push((p.strike + 0.1 / p.pace, self.foe, Circle));
         }
         let last = self.foe + way * a.push;
+        // Where somebody lies whose feet are at `last`.
+        let lies = last + way * 0.6;
+        let fade = p.gone - FADE / p.fall;
         match victim.kind.1 {
-            Role::Pawn => all.push((p.gone - 0.12, self.foe + way * a.push * 6.0, Cloud)),
-            Role::Rook => {
-                all.push((p.hit + 0.15 / p.fall, last, Stars));
-                all.push((p.hit + 1.6 / p.fall, last + way * 0.3, Thud));
+            Role::Pawn => {
+                all.push((p.hit + 0.55 / p.fall, lies + way * 0.7, Thud));
+                all.push((fade, lies + way * 0.7, Vanish(false)));
             }
-            Role::Knight => all.push((p.hit + 1.1 / p.fall, last + way * 0.3, Thud)),
-            Role::Bishop => all.push((p.gone - 0.25, last + Vec3::Y * 0.9, Vanish)),
-            _ => all.push((p.gone - 0.3, last + Vec3::Y * 0.3, Petals)),
+            Role::Rook => all.extend([(p.hit + 1.35 / p.fall, lies, Thud), (fade, lies, Vanish(false))]),
+            Role::Knight => all.extend([(p.hit + 1.3 / p.fall, lies, Thud), (fade, lies, Vanish(false))]),
+            Role::Bishop => all.push((fade, last + Vec3::Y * 0.45, Vanish(true))),
+            _ => all.push((fade, last, Vanish(true))),
         }
-        all.push((p.gone - 0.1, last + way * 0.2, Cloud));
-        all.push((p.end - 0.32, hero.to, Cloud));
+        all.push((p.end - 0.45, hero.to, Leave));
         all.sort_by(|a, b| a.0.total_cmp(&b.0));
         all
     }
@@ -946,21 +977,6 @@ impl Scene {
                 sparks.smoke(acts[0].at - way * 0.12, 3, 0.16, 0.12, 0.35);
             }
         }
-        if a.approach == Approach::Leap {
-            for i in ticks(p.run + 0.04, p.strike, 0.016) {
-                let off = vec3(dice(i, 20) - 0.5, 1.1 * dice(i, 21), dice(i, 22) - 0.5) * vec3(0.5, 1.0, 0.5);
-                sparks.add(Bit {
-                    sprite: Sprite::Streak,
-                    at: acts[0].at + off - way * 0.25,
-                    way: Way::Fly { speed: -way * 0.8, drag: 0.0, fall: 0.0 },
-                    lay: Lay::Along(9.0),
-                    life: 0.2,
-                    size: (0.03, 0.012),
-                    colour: (LinearRgba::WHITE.with_alpha(0.7), light[1].with_alpha(0.4)),
-                    ..default()
-                });
-            }
-        }
         if self.fate.is_some() {
             return;
         }
@@ -990,11 +1006,11 @@ impl Scene {
             }
             // A tail behind the ball.
             let k = ((t - to) / FLIGHT).clamp(0.0, 1.0);
-            let at = self.muzzle.lerp(self.foe + Vec3::Y * 0.6, k);
+            let at = self.muzzle.lerp(self.foe + Vec3::Y * CHEST, k);
             for i in ticks(to, p.hit, 0.007) {
                 let off = vec3(dice(i, 26) - 0.5, dice(i, 27) - 0.5, dice(i, 28) - 0.5);
                 sparks.add(Bit {
-                    sprite: if i % 4 == 0 { Sprite::Star } else { Sprite::Glow },
+                    sprite: if i % 4 == 0 { Sprite::Glint } else { Sprite::Glow },
                     at: at + off * 0.12 - way * 0.1 * dice(i, 29),
                     way: Way::Fly { speed: off * 1.3 - way * 0.6, drag: 2.0, fall: 0.8 },
                     life: 0.26 + 0.24 * dice(i, 30),
@@ -1018,13 +1034,13 @@ impl Scene {
                     ..default()
                 });
                 sparks.add(Bit {
-                    sprite: if i % 3 == 0 { Sprite::Star } else { Sprite::Glow },
+                    sprite: if i % 3 == 0 { Sprite::Glint } else { Sprite::Glow },
                     way: Way::Orbit {
                         centre: self.foe + Vec3::Y * 0.05,
                         radius: (0.62, 0.36),
                         phase: i as f32 * 2.1,
                         speed: 5.5,
-                        rise: 1.9,
+                        rise: 2.1,
                     },
                     lay: Lay::Face(i as f32, 4.0),
                     life: 0.62,
@@ -1032,25 +1048,6 @@ impl Scene {
                     colour: (light[0], light[1]),
                     solid: 0.75,
                     fade: (0.15, 0.6),
-                    ..default()
-                });
-            }
-        }
-        if hero == Role::Rook {
-            // The axe whirls up the dust.
-            for i in ticks(p.hit - a.swing / p.pace, p.hit + 0.1, 0.022) {
-                let turn = Vec2::from_angle(i as f32 * 0.9) * 0.6;
-                let side = vec3(-turn.y, 0.12, turn.x);
-                let shade = LinearRgba::rgb(0.72, 0.68, 0.62);
-                sparks.add(Bit {
-                    sprite: Sprite::Puff,
-                    at: acts[0].at + vec3(turn.x, 0.09, turn.y),
-                    way: Way::Fly { speed: side * 2.6, drag: 3.0, fall: 0.0 },
-                    lay: Lay::Face(i as f32, 1.0),
-                    life: 0.42,
-                    size: (0.08, 0.2),
-                    colour: (shade.with_alpha(0.75), shade.with_alpha(0.5)),
-                    fade: (0.05, 0.2),
                     ..default()
                 });
             }
@@ -1065,44 +1062,31 @@ impl Scene {
                 sparks.smoke(fallen.at.with_y(0.0), 3, 0.34, 0.13, 0.7);
             }
         }
-        match victim {
-            Role::Pawn => {
-                for i in ticks(p.hit, p.gone - 0.1, 0.022) {
-                    let shade = LinearRgba::rgb(0.8, 0.8, 0.85);
-                    sparks.add(Bit {
-                        sprite: Sprite::Puff,
-                        at: fallen.at + Vec3::Y * 0.35 + (round(i, 7, 0.0) - way) * 0.08,
-                        lay: Lay::Face(i as f32, 1.0),
-                        life: 0.45,
-                        size: (0.16, 0.05),
-                        colour: (shade.with_alpha(0.8), shade.with_alpha(0.4)),
-                        fade: (0.1, 0.2),
-                        ..default()
-                    });
-                }
+        if victim == Role::Pawn {
+            // Slides over the board after the landing.
+            for _ in ticks(p.hit + 0.5 / p.fall, p.hit + 0.75 / p.fall, 0.05) {
+                sparks.smoke(fallen.at.with_y(0.0) + way * 0.5, 3, 0.3, 0.12, 0.4);
             }
-            Role::Bishop => {
-                let own = glow(victim);
-                for i in ticks(p.hit + 0.3 / p.fall, p.gone - 0.05, 0.012) {
-                    sparks.add(Bit {
-                        sprite: if i % 4 == 0 { Sprite::Star } else { Sprite::Glow },
-                        way: Way::Orbit {
-                            centre: fallen.at.with_y(0.05),
-                            radius: (0.6, 0.12),
-                            phase: i as f32 * 2.4,
-                            speed: 11.0,
-                            rise: fallen.at.y + 1.1,
-                        },
-                        life: 0.4,
-                        size: (0.1, 0.04),
-                        colour: (own[0], own[1]),
-                        solid: 0.7,
-                        fade: (0.1, 0.6),
-                        ..default()
-                    });
-                }
+        }
+        if victim == Role::Bishop {
+            let own = glow(victim);
+            for i in ticks(p.hit + 0.35 / p.fall, p.gone - 0.2 / p.fall, 0.022) {
+                sparks.add(Bit {
+                    way: Way::Orbit {
+                        centre: fallen.at.with_y(0.05),
+                        radius: (0.55, 0.2),
+                        phase: i as f32 * 2.4,
+                        speed: 5.0,
+                        rise: fallen.at.y + 1.6,
+                    },
+                    life: 0.7,
+                    size: (0.06, 0.02),
+                    colour: (own[0], own[1]),
+                    solid: 0.4,
+                    fade: (0.2, 0.6),
+                    ..default()
+                });
             }
-            _ => {}
         }
     }
 
@@ -1129,17 +1113,18 @@ impl Scene {
             | Effect::Swallow => self.gore(effect, at, sparks),
             Effect::Enter(role) => {
                 let own = glow(role);
-                sparks.smoke(at, 12, 0.42, 0.2, 0.7);
-                sparks.wave(at, own[1], 0.95, 0.45);
-                sparks.motes(at, 14, 0.75, 2.1, own);
+                sparks.embers(at, BODY, 46, own);
+                sparks.wave(at, own[1], 0.85, 0.5);
+                sparks.smoke(at, 6, 0.4, 0.16, 0.2);
+                sparks.flash(at + Vec3::Y * 0.8, own[1], 9_000.0, 0.5);
             }
+            Effect::Leave => sparks.embers(at, BODY, 40, light),
             Effect::Cloud => {
-                sparks.smoke(at, 13, 0.4, 0.22, 0.8);
-                sparks.motes(at, 6, 0.6, 1.4, [LinearRgba::WHITE, light[1]]);
+                sparks.embers(at, vec3(0.4, 0.2, 0.4), 40, glow(self.cast[1].kind.1));
+                sparks.smoke(at, 6, 0.4, 0.16, 0.2);
             }
             Effect::Dust => {
                 sparks.smoke(at, 14, 0.75, 0.15, 0.12);
-                sparks.wave(at, LinearRgba::rgb(0.9, 0.9, 0.92).with_alpha(0.7), 0.8, 0.3);
             }
             Effect::Thud => {
                 if self.fate.is_some() {
@@ -1147,12 +1132,11 @@ impl Scene {
                     return sparks.smoke(at, 7, 1.0, 0.07, 0.05);
                 }
                 sparks.smoke(at, 18, 0.95, 0.2, 0.15);
-                sparks.wave(at, LinearRgba::rgb(0.9, 0.88, 0.84).with_alpha(0.8), 1.1, 0.35);
                 chips(sparks, at + Vec3::Y * 0.1, Vec3::ZERO, 8, LinearRgba::rgb(0.3, 0.33, 0.4));
             }
             Effect::Hit => self.hit(at, sparks),
             Effect::Bolt => {
-                let to = at + Vec3::Y * 0.6;
+                let to = at + Vec3::Y * CHEST;
                 for (size, colour, solid) in
                     [(0.42, light[1].with_alpha(0.7), 0.35), (0.22, light[1], 0.8), (0.13, LinearRgba::WHITE, 1.0)]
                 {
@@ -1196,54 +1180,12 @@ impl Scene {
                 });
                 sparks.flash(floor + Vec3::Y * 0.35, light[1], 20_000.0, life);
             }
-            Effect::Vanish => {
+            Effect::Vanish(upright) => {
                 let own = glow(self.cast[1].kind.1);
-                sparks.motes(at, 26, 1.0, 1.2, own);
-                sparks.burst(at + Vec3::Y * 0.4, 0.34, own);
-                sparks.flash(at, own[1], 24_000.0, 0.3);
-            }
-            Effect::Petals => {
-                let own = glow(Role::Queen);
-                sparks.motes(at, 14, 0.8, 1.3, own);
-                for i in 0..34 {
-                    let out = round(i, 34, 0.2);
-                    let shade = own[1].mix(&own[0], dice(i, 40));
-                    sparks.add(Bit {
-                        sprite: Sprite::Petal,
-                        at,
-                        way: Way::Sink {
-                            from: at + out * 0.15,
-                            speed: out * 1.5 + Vec3::Y * (1.2 + 1.7 * dice(i, 41)),
-                        },
-                        lay: Lay::Tumble(i as f32),
-                        life: 1.3 + 0.5 * dice(i, 42),
-                        size: (0.075, 0.06),
-                        colour: (shade, shade),
-                        fade: (0.0, 0.75),
-                        ..default()
-                    });
-                }
-            }
-            Effect::Stars => {
-                let top = 1.62 * costume(Role::Rook).build.y;
-                for i in 0..6 {
-                    sparks.add(Bit {
-                        sprite: Sprite::Star,
-                        way: Way::Orbit {
-                            centre: at + Vec3::Y * (top - 0.08 * (i % 2) as f32),
-                            radius: (0.42, 0.42),
-                            phase: i as f32 / 6.0 * TAU,
-                            speed: 5.2,
-                            rise: 0.0,
-                        },
-                        lay: Lay::Face(0.0, 2.5),
-                        life: (p.gone - p.hit) * 0.62,
-                        size: (0.11, 0.12),
-                        colour: (LinearRgba::rgb(1.0, 0.72, 0.12), LinearRgba::rgb(1.0, 0.62, 0.05)),
-                        fade: (0.1, 0.85),
-                        ..default()
-                    });
-                }
+                // Somebody who lies there takes more room along the way of the attack.
+                let flat = vec3(0.16, 0.1, 0.16) + way.abs() * 0.5;
+                sparks.embers(at, if upright { BODY } else { flat }, 70, own);
+                sparks.flash(at + Vec3::Y * 0.5, own[1], 12_000.0, 0.5);
             }
             Effect::Spot => {
                 // Warm light from a lamp above the stage.
@@ -1266,27 +1208,25 @@ impl Scene {
                 sparks.flash(at + Vec3::Y * 2.1, lamp, 36_000.0, p.end - p.hit);
             }
             Effect::Confetti => {
-                const PAPER: [(u8, u8, u8); 5] = [
-                    (0xFF, 0xB8, 0x1C),
-                    (0xF2, 0x4B, 0x4B),
-                    (0x2F, 0x86, 0xF0),
-                    (0x3D, 0xB8, 0x5C),
-                    (0xA8, 0x50, 0xEA),
+                // Leaves of gold, which catch the light while they turn.
+                const GOLD: [LinearRgba; 3] = [
+                    LinearRgba::rgb(1.0, 0.62, 0.16),
+                    LinearRgba::rgb(0.8, 0.4, 0.07),
+                    LinearRgba::rgb(1.0, 0.86, 0.55),
                 ];
-                for i in 0..80 {
-                    let out = round(i, 80, 0.15);
-                    let (r, g, b) = PAPER[i % 5];
-                    let colour = Color::srgb_u8(r, g, b).to_linear();
-                    let speed = out * 2.1 + Vec3::Y * (2.4 + 2.2 * dice(i, 43));
+                for i in 0..90 {
+                    let out = round(i, 90, 0.1);
+                    let speed = out * 2.0 + Vec3::Y * (2.6 + 2.6 * dice(i, 43));
+                    let size = 0.018 + 0.02 * dice(i, 45).powi(2);
                     sparks.add(Bit {
                         sprite: Sprite::Paper,
                         at,
                         way: Way::Sink { from: at + Vec3::Y * 0.5, speed },
                         lay: Lay::Tumble(i as f32),
-                        life: 1.9 + 0.8 * dice(i, 44),
-                        size: (0.05, 0.05),
-                        colour: (colour, colour),
-                        fade: (0.0, 0.8),
+                        life: 2.0 + 0.8 * dice(i, 44),
+                        size: (size, size),
+                        colour: (GOLD[i % 3], GOLD[i % 3]),
+                        fade: (0.0, 0.7),
                         ..default()
                     });
                 }
@@ -1305,77 +1245,46 @@ impl Scene {
         let floor = self.foe.with_y(0.0);
         match hero {
             Role::Pawn => {
-                // Lines in the direction of the thrust.
-                for i in 0..9 {
-                    let off = vec3(dice(i, 50) - 0.5, dice(i, 51) - 0.5, dice(i, 52) - 0.5) * 0.5;
-                    sparks.add(Bit {
-                        sprite: Sprite::Streak,
-                        at: at + off - way * 0.75,
-                        way: Way::Fly { speed: way * (6.0 + 3.0 * dice(i, 53)), drag: 5.0, fall: 0.0 },
-                        lay: Lay::Along(11.0),
-                        life: 0.2 + 0.08 * dice(i, 54),
-                        size: (0.034, 0.012),
-                        colour: (light[0], light[1]),
-                        ..default()
-                    });
-                }
-                sparks.burst(at, 0.34, light);
-                sparks.sparks(at, way * 1.1, 16, 2.3, light);
+                sparks.burst(at, 0.3, light);
+                sparks.sparks(at, way * 1.1, 22, 2.3, light);
             }
             Role::Knight => {
-                sparks.burst(at, 0.42, light);
-                sparks.sparks(at, way * 0.7 + Vec3::Y * 0.3, 26, 2.9, light);
+                sparks.burst(at, 0.36, light);
+                sparks.sparks(at, way * 0.7 + Vec3::Y * 0.3, 34, 2.9, light);
             }
             Role::Bishop => {
                 sparks.burst(at, 0.5, light);
                 sparks.motes(at, 34, 1.7, 1.5, light);
-                sparks.sparks(at, way * 0.4, 14, 2.6, light);
+                sparks.sparks(at, way * 0.4, 20, 2.6, light);
                 sparks.wave(floor, light[1], 1.6, 0.5);
-                for (size, life) in [(0.95, 0.34), (0.6, 0.24)] {
-                    let colour = light[1];
-                    sparks.add(Bit {
-                        sprite: Sprite::Ring,
-                        at,
-                        life,
-                        size: (0.1, size),
-                        colour: (colour, colour),
-                        solid: 0.4,
-                        fade: (0.0, 0.25),
-                        ..default()
-                    });
-                }
+                sparks.add(Bit {
+                    sprite: Sprite::Ring,
+                    at,
+                    life: 0.34,
+                    size: (0.1, 0.9),
+                    colour: (light[1], light[1]),
+                    solid: 0.1,
+                    fade: (0.0, 0.25),
+                    ..default()
+                });
             }
             Role::Rook => {
-                sparks.burst(at, 0.5, light);
-                sparks.sparks(at, way * 0.5, 18, 3.0, light);
+                sparks.burst(at, 0.4, light);
+                sparks.sparks(at, way * 0.5, 30, 3.0, light);
                 chips(sparks, at, way, 20, LinearRgba::rgb(0.42, 0.42, 0.46));
                 sparks.smoke(floor, 14, 0.9, 0.2, 0.3);
                 sparks.wave(floor, light[1], 1.7, 0.45);
             }
             Role::Queen => {
-                sparks.burst(at.with_y(0.35), 0.36, light);
+                sparks.burst(at.with_y(0.4), 0.42, light);
                 sparks.wave(floor, light[1], 1.7, 0.55);
                 sparks.wave(floor, light[0], 1.1, 0.4);
                 sparks.smoke(floor, 14, 0.8, 0.18, 0.2);
-                sparks.motes(floor, 22, 1.4, 1.8, light);
+                sparks.motes(floor, 26, 1.4, 1.8, light);
             }
             Role::King => {
-                sparks.burst(at, 0.56, light);
-                sparks.sparks(at, way, 14, 2.6, light);
-                for i in 0..7 {
-                    let out = round(i, 7, 0.8);
-                    sparks.add(Bit {
-                        sprite: Sprite::Star,
-                        at,
-                        way: Way::Fly { speed: (out + way * 0.6) * 2.2 + Vec3::Y * 2.0, drag: 1.2, fall: 6.0 },
-                        lay: Lay::Face(i as f32, 6.0),
-                        life: 0.7,
-                        size: (0.09, 0.07),
-                        colour: (light[0], light[1]),
-                        fade: (0.0, 0.7),
-                        ..default()
-                    });
-                }
+                sparks.burst(at.with_y(0.75), 0.4, light);
+                sparks.sparks(at.with_y(0.75), way, 26, 2.6, light);
                 sparks.wave(floor, light[1], 1.2, 0.35);
             }
         }
@@ -1403,6 +1312,9 @@ fn chips(sparks: &mut Sparks, at: Vec3, towards: Vec3, count: usize, colour: Lin
     }
 }
 
+/// Half of the room that somebody takes who stands.
+const BODY: Vec3 = vec3(0.24, 0.72, 0.24);
+
 /// How long a ball of light flies.
 const FLIGHT: f32 = 0.22;
 
@@ -1410,6 +1322,9 @@ const FLIGHT: f32 = 0.22;
 enum Effect {
     /// Somebody appears, in the light of their role.
     Enter(Role),
+    /// Somebody goes back behind the scenes.
+    Leave,
+    /// What is left of somebody turns into light.
     Cloud,
     Dust,
     Swing,
@@ -1417,9 +1332,8 @@ enum Effect {
     Bolt,
     /// The magic circle of the queen.
     Circle,
-    Vanish,
-    Petals,
-    Stars,
+    /// Turns into light, standing or lying.
+    Vanish(bool),
     Thud,
     Crown,
     /// A spotlight on the winner.
@@ -1448,28 +1362,28 @@ enum Effect {
 impl Effect {
     fn sound(self, hero: Role) -> Option<Sound> {
         Some(match (self, hero) {
-            (Effect::Enter(_) | Effect::Cloud, _) => Sound::Puff,
+            (Effect::Enter(_), _) => Sound::Appear,
+            (Effect::Leave | Effect::Cloud | Effect::Vanish(_) | Effect::Ash, _) => Sound::Vanish,
             (Effect::Swing, Role::Pawn) => Sound::Knife,
             (Effect::Swing, Role::Knight) => Sound::Sword,
             (Effect::Swing, Role::Rook) => Sound::Axe,
             (Effect::Swing, Role::King) => Sound::Kick,
-            // They raise a staff or a wand, and what follows is louder.
-            (Effect::Swing, Role::Bishop | Role::Queen) => Sound::Puff,
-            (Effect::Hit, _) => Sound::Hit,
+            // They raise a staff or a wand, and only what follows can be heard.
+            (Effect::Swing, Role::Bishop | Role::Queen) => return None,
+            (Effect::Hit, _) => Sound::Hit(hero),
             (Effect::Bolt, _) => Sound::Bolt,
-            (Effect::Circle | Effect::Vanish | Effect::Petals, _) => Sound::Magic,
-            (Effect::Stars, _) => Sound::Stars,
+            (Effect::Circle, _) => Sound::Magic,
             (Effect::Thud, _) => Sound::Thud,
             (Effect::Crown, _) => Sound::Crown,
-            (Effect::Confetti, _) => Sound::Confetti,
+            (Effect::Confetti, _) => Sound::Gold,
             (Effect::Stab | Effect::Cut(_), _) => Sound::Chop,
             (Effect::Gather | Effect::Rumble, _) => Sound::Rumble,
             (Effect::Strike(_), _) => Sound::Thunder,
             (Effect::Chill, _) => Sound::Freeze,
-            (Effect::Frozen | Effect::Shatter, _) => Sound::Shatter,
+            (Effect::Frozen, _) => Sound::Crack,
+            (Effect::Shatter, _) => Sound::Shatter,
             (Effect::Pit | Effect::Swallow, _) => Sound::Fire,
-            (Effect::Grab, _) => Sound::Hit,
-            (Effect::Ash, _) => Sound::Puff,
+            (Effect::Grab, _) => Sound::Grab,
             (Effect::Dust | Effect::Spot | Effect::Puddle, _) => return None,
         })
     }
@@ -1511,6 +1425,7 @@ pub fn act(
     mut players: Query<(&mut AnimationPlayer, &mut AnimationTransitions)>,
     graphs: Query<&AnimationGraphHandle, With<Actor>>,
     places: Query<&GlobalTransform>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     let (Some(wardrobe), Some(mut sparks), true) = (wardrobe, sparks, theatre.scene.is_some()) else { return };
     let skip = std::mem::take(&mut theatre.skip);
@@ -1535,7 +1450,7 @@ pub fn act(
 
     // The pieces shrink away, and those that are still in the game come back at the end.
     let leave = 1.0 - smooth(p.enter, p.enter + 0.15, t);
-    let back = if t > p.end - 0.3 { pop(p.end - 0.3, p.end, t) } else { 0.0 };
+    let back = smooth(p.end - 0.3, p.end - 0.02, t);
     for (i, part) in s.cast.iter().enumerate() {
         let back = if i == 0 || s.finale { back } else { 0.0 };
         if let Ok((mut body, mut seen)) = bodies.get_mut(part.body) {
@@ -1553,18 +1468,14 @@ pub fn act(
         let Some((e, mut actor)) = actors.iter_mut().find(|(_, a)| a.kind == part.kind) else { continue };
         if let Ok((mut body, mut seen)) = bodies.get_mut(e) {
             let thin = 1.0 / act.stretch.sqrt();
-            let size = costume(part.kind.1).build * vec3(thin, act.stretch, thin) * SIZE * act.size.max(0.001);
+            let size = build(part.kind.1) * vec3(thin, act.stretch, thin) * SIZE * act.size.max(0.001);
             *body = Transform { translation: act.at, rotation: act.turn, scale: size };
-            seen.set_if_neq(if act.size > 0.01 { Visibility::Inherited } else { Visibility::Hidden });
+            seen.set_if_neq(if act.size.min(act.there) > 0.01 { Visibility::Inherited } else { Visibility::Hidden });
         }
         if i == 0
             && let Some(hand) = actor.bones.get(HAND).and_then(|b| places.get(*b).ok())
         {
-            tip = hand.transform_point(match part.kind.1 {
-                Role::Queen => STAR,
-                Role::King => Vec3::Y * 1.6,
-                _ => STONE,
-            });
+            tip = hand.transform_point(costume::tip(part.kind.1));
         }
         if i == 1 && s.fate.is_some() {
             marks = actor.bones.iter().filter_map(|(n, b)| Some((*n, *places.get(*b).ok()?))).collect();
@@ -1576,16 +1487,32 @@ pub fn act(
                 }
             }
         }
+        let shown = (act.there.clamp(0.0, 1.0), actor.skin);
+        if std::mem::replace(&mut actor.shown, shown) != shown
+            && let Some(looks) = wardrobe.looks.get(&part.kind)
+        {
+            let (there, skin) = shown;
+            // The edge glows in the light of the role while somebody appears or disappears.
+            let light = glow(part.kind.1)[1] * 1.1 * there * (1.0 - there);
+            for (look, own) in looks.iter().zip([LinearRgba::BLACK, costume::gem(part.kind.1).emissive]) {
+                dissolve(&mut materials, &look[skin as usize], there, (skin == Skin::Own).then_some(own + light));
+            }
+            for cap in &actor.caps {
+                commands.entity(*cap).insert(if there > 0.4 { Visibility::Inherited } else { Visibility::Hidden });
+            }
+        }
         if dt > 0.0 && !held {
-            // The wind of running and falling lifts the cape.
+            // The wind of running and falling lifts the cape, most of all at the shoulders. A wave runs down through it.
             let speed = if actor.playing.is_empty() { Vec3::ZERO } else { (act.at - actor.was) / dt };
             let ahead = speed.dot(act.turn * Vec3::Z).max(0.0);
-            let lift = (0.17 * ahead + 0.22 * (-speed.y).max(0.0)).min(1.15);
-            let flutter = 0.07 * (t * 15.0).sin() * (0.35 + lift);
+            let lift = (0.12 * ahead + 0.18 * (-speed.y).max(0.0)).min(0.95);
             actor.was = act.at;
-            actor.wind += (lift + flutter - actor.wind) * (1.0 - (-9.0 * dt).exp());
-            if let Some((mut cape, _)) = actor.cape.and_then(|c| bodies.get_mut(c).ok()) {
-                cape.rotation = Quat::from_rotation_x(actor.wind);
+            let wind = actor.wind + (lift - actor.wind) * (1.0 - (-7.0 * dt).exp());
+            actor.wind = wind;
+            for (n, joint) in actor.cape.iter().enumerate() {
+                let Ok((mut joint, _)) = bodies.get_mut(*joint) else { continue };
+                let wave = (0.012 + 0.16 * wind) * (t * 11.0 - 1.25 * n as f32).sin() * (0.6 + 0.4 * n as f32);
+                joint.rotation = Quat::from_rotation_x(wind * [0.5, 0.3, 0.2][n] + wave);
             }
         }
         let Some((mut player, mut transitions)) = actor.player.and_then(|p| players.get_mut(p).ok()) else { continue };
@@ -1622,15 +1549,16 @@ pub fn act(
         s.effects += 1;
         if effect == Effect::Crown
             && let Some((_, a)) = actors.iter().find(|(_, a)| a.kind == s.cast[1].kind)
-            && let Some(c) = a.crown
+            && let Some((worn, shape)) = &a.crown
         {
-            commands.entity(c).insert(Visibility::Hidden);
-            let shape = wardrobe.worn[&s.cast[1].kind].iter().find(|w| w.2).map(|w| w.1.clone()).unwrap_or_default();
+            commands.entity(*worn).insert(Visibility::Hidden);
             let way = s.way().cross(Vec3::Y);
-            let from = at + Vec3::Y * 1.2;
-            let place = Transform::from_translation(from).with_scale(Vec3::splat(SIZE) * costume(Role::King).build);
-            let look = MeshMaterial3d(wardrobe.painted[0].clone());
-            commands.spawn((Falling { age: 0.0, from, way }, NoFrustumCulling, Mesh3d(shape), look, place));
+            // It falls from where it is worn now.
+            let from = places.get(*worn).map_or(at + Vec3::Y * 1.4, |p| p.translation());
+            let place = Transform::from_translation(from).with_scale(Vec3::splat(SIZE * build(Role::King)));
+            let look = wardrobe.looks.get(&s.cast[1].kind).map(|l| l[0][0].clone()).unwrap_or_default();
+            let look = (Mesh3d(shape.clone()), MeshMaterial3d(look));
+            commands.spawn((Falling { age: 0.0, from, way }, NoFrustumCulling, look, place));
         }
         let (shake, stop) = (effect.shake(s.cast[0].kind.1), effect.stop());
         if shake > 0.0 {
@@ -1720,9 +1648,11 @@ fn falling(
         let pace = theatre.scene.as_ref().map_or(1.0, Scene::pace);
         f.age += time.delta_secs().min(0.05) * pace;
         let (high, roll) = bounce(f.age);
-        t.translation =
-            vec3(f.from.x, 0.0, f.from.z) + f.way * (0.25 + 0.45 * roll) + Vec3::Y * (f.from.y * high + 0.02);
-        t.rotation = Quat::from_axis_angle(f.way.cross(Vec3::Y), (roll * TAU).min(TAU));
+        let turn = roll * TAU;
+        // Its rim is its middle, so it needs some room while it lies on its points.
+        let room = 0.07 * (1.0 - turn.cos()) + 0.012;
+        t.translation = f.from.with_y(0.0) + f.way * 0.6 * roll + Vec3::Y * (f.from.y * high).max(room);
+        t.rotation = Quat::from_axis_angle(f.way.cross(Vec3::Y), -turn);
     }
 }
 
@@ -1781,23 +1711,27 @@ mod tests {
     }
 
     #[test]
-    fn every_costume_and_movement_exists_in_the_files() {
-        for role in ROLES {
-            let look = costume(role);
-            let file = format!("{}/../../assets/characters/{}.glb", env!("CARGO_MANIFEST_DIR"), look.file);
+    fn every_movement_and_bone_exists_in_the_files() {
+        for (role, name) in ROLES.into_iter().zip(FILES) {
+            let file = format!("{}/../../assets/characters/{name}.glb", env!("CARGO_MANIFEST_DIR"));
             let data = std::fs::read(file).unwrap();
             let size = u32::from_le_bytes(data[12..16].try_into().unwrap()) as usize;
             let text = std::str::from_utf8(&data[20..20 + size]).unwrap();
-            let clips = defeat(role)
-                .clips
-                .iter()
-                .map(|c| c.1)
-                .chain([attack(role).clip, "Sit_Floor_Down"])
-                .chain(cinema::CLIPS);
-            let bones = worn(role, Side::White).into_iter().map(|w| w.bone).chain(FOLLOWED);
-            let clips = clips.chain(bones);
-            for name in look.props.iter().copied().chain(clips).chain(REPEATED) {
-                assert!(text.contains(&format!("\"name\":\"{name}\"")), "{name} is missing in {}", look.file);
+            let run = match attack(role).approach {
+                Approach::Run => "Run",
+                Approach::Leap => "Leap",
+                Approach::March => "Walk",
+            };
+            let clips = defeat(role).clips.iter().map(|c| c.1).chain([attack(role).clip, run, "Walk", "Victory"]);
+            let clips = clips.chain(cinema::clips(role)).chain(["Kneel", "KneelIdle", "Idle", "Float"]);
+            let parts = HINGES.into_iter().chain(FOLLOWED).chain(["White", "Black"]);
+            let rigid: &[&str] = match role {
+                Role::Bishop | Role::Queen => &["Gem"],
+                Role::King => &["Crown"],
+                _ => &[],
+            };
+            for one in clips.chain(parts).chain(rigid.iter().copied()) {
+                assert!(text.contains(&format!("\"name\":\"{one}\"")), "{one} is missing in {name}");
             }
         }
     }
@@ -1807,8 +1741,9 @@ mod tests {
         for role in VICTIMS {
             let end = defeat(role).length;
             let steps: Vec<Pose> = (0..=100).map(|i| fall(role, end * i as f32 / 100.0)).collect();
-            assert!(steps[0].size > 0.99 && steps[100].size < 0.01, "{role:?}");
+            assert!(steps[0].there > 0.99 && steps[100].there < 0.01, "{role:?}");
             assert!(steps.windows(2).all(|w| (w[0].up - w[1].up).abs() < 0.08 && w[1].up >= -0.001), "{role:?}");
+            assert!(steps.windows(2).all(|w| (w[0].away - w[1].away).abs() < 0.08), "{role:?}");
         }
         assert_eq!(bounce(0.0).0, 1.0);
         assert!((0..200).map(|i| bounce(i as f32 / 100.0).0).all(|h| (-0.01..=1.0).contains(&h)));

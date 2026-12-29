@@ -1,0 +1,15 @@
+The bodies, some of the clothes and most of the movements are by Quaternius (https://quaternius.com):
+
+  Universal Base Characters
+  Modular Character Outfits - Fantasy
+  Universal Animation Library
+  Universal Animation Library 2
+
+We used the free versions ("Standard"), which come with this licence:
+
+  CC0 1.0 Universal (CC0 1.0)
+  Public Domain Dedication
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+A few movements and weapons are from another pack, see LICENSE-adventurers.txt. The armour, the robes and the colours are
+ours.

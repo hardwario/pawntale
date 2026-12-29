@@ -5,7 +5,7 @@ members = ["crates/*"]
 exclude = ["prototypes"]
 
 [workspace.package]
-version = "1.2.0"
+version = "1.3.0"
 edition = "2024"
 # The version we test with. Our libraries need at least 1.97.1.
 rust-version = "1.100"
@@ -17,8 +17,8 @@ repository = "https://github.com/hardwario/pawntale"
 publish = false
 
 [workspace.dependencies]
-# accesskit_unix is for screen readers on Linux. The other systems need no extra feature.
-bevy = { version = "0.20.1", default-features = false, features = ["3d", "accesskit_unix"] }
+# accesskit_unix is for screen readers on Linux. The other systems need no extra feature. The figures wear webp pictures.
+bevy = { version = "0.20.1", default-features = false, features = ["3d", "accesskit_unix", "webp"] }
 pawntale-core = { path = "crates/pawntale-core" }
 pawntale-engine = { path = "crates/pawntale-engine" }
 pawntale-net = { path = "crates/pawntale-net" }

@@ -1,15 +1,17 @@
 // Copyright (C) 2026 HARDWARIO a.s.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Effects and music, all made in code. They play in a thread of their own, and the sound device is open only while
-//! something sounds, so a quiet game costs no power.
+//! Effects and music. The effects are recordings of real things and of an orchestra (`assets/sounds`), and the music is made
+//! up while it plays. Both play in a thread of their own, and the sound device is open only while something sounds, so a
+//! quiet game costs no power.
 use std::{
     collections::HashMap,
-    f32::consts::TAU,
+    io::Cursor,
     num::NonZero,
+    path::Path,
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering::Relaxed},
+        atomic::{AtomicBool, AtomicU32, Ordering::Relaxed},
         mpsc::{RecvTimeoutError, Sender, channel},
     },
     thread,
@@ -17,6 +19,7 @@ use std::{
 };
 
 use bevy::{prelude::*, time::Real};
+use lewton::inside_ogg::OggStreamReader;
 use pawntale_core::{
     Step,
     shakmaty::{Position, Role, Square},
@@ -26,7 +29,8 @@ use rodio::{DeviceSinkBuilder, MixerDeviceSink, Source, buffer::SamplesBuffer, c
 use crate::{
     camera::View,
     drama::Theatre,
-    music::{Dice, Music, RATE, Room},
+    music::{self, Dice, Music, RATE},
+    place,
     table::{Purpose, Seat, Table},
 };
 
@@ -52,50 +56,167 @@ pub enum Sound {
     /// The board turns around.
     Turn,
     // The scenes
-    Puff,
+    /// Somebody comes out of the light, or turns into light.
+    Appear,
+    Vanish,
     Knife,
     Sword,
     Axe,
     Kick,
     Bolt,
-    Hit,
+    /// The blow of each role.
+    Hit(Role),
     Thud,
     Magic,
-    Stars,
     Crown,
-    Confetti,
+    /// Leaves of gold for the winner.
+    Gold,
     // Only in the cinema
     Chop,
     Rumble,
     Thunder,
     Freeze,
+    Crack,
     Shatter,
     Fire,
+    /// The hand from below closes.
+    Grab,
 }
 
 impl Sound {
-    /// Bells and chimes have a pitch, so they follow the key of the music.
-    fn sings(self) -> bool {
+    /// Which files it has: their name, and how many different recordings there are.
+    fn files(self) -> (&'static str, usize) {
         use Sound::*;
-        matches!(self, Promote | Check | Start | Win | Lose | Draw | Message | Magic | Stars | Confetti)
+        match self {
+            Lift => ("lift", 3),
+            Move => ("move", 6),
+            Capture => ("capture", 4),
+            Castle => ("castle", 2),
+            Promote => ("promote", 1),
+            Check => ("check", 1),
+            Start => ("start", 1),
+            Win => ("win", 1),
+            Lose => ("lose", 1),
+            Draw => ("draw", 1),
+            Hurry => ("hurry", 2),
+            Message => ("message", 1),
+            Turn => ("turn", 2),
+            Appear => ("appear", 3),
+            Vanish => ("vanish", 2),
+            Knife => ("knife", 2),
+            Sword => ("sword", 3),
+            Axe => ("axe", 2),
+            Kick => ("kick", 2),
+            Bolt => ("bolt", 2),
+            Hit(Role::Pawn) => ("hit_pawn", 3),
+            Hit(Role::Knight) => ("hit_knight", 3),
+            Hit(Role::Bishop) => ("hit_bishop", 3),
+            Hit(Role::Rook) => ("hit_rook", 3),
+            Hit(Role::Queen) => ("hit_queen", 3),
+            Hit(Role::King) => ("hit_king", 3),
+            Thud => ("thud", 3),
+            Magic => ("magic", 2),
+            Crown => ("crown", 1),
+            Gold => ("gold", 2),
+            Chop => ("chop", 3),
+            Rumble => ("rumble", 1),
+            Thunder => ("thunder", 3),
+            Freeze => ("freeze", 2),
+            Crack => ("crack", 2),
+            Shatter => ("shatter", 2),
+            Fire => ("fire", 2),
+            Grab => ("grab", 2),
+        }
     }
 
-    /// Wood never sounds the same twice.
-    fn varies(self) -> bool {
+    /// The orchestra plays, and the music has to be quiet for it.
+    fn sings(self) -> bool {
         use Sound::*;
-        matches!(self, Lift | Move | Capture | Castle | Knife | Sword | Axe | Kick | Hit | Thud | Puff | Chop | Thunder)
+        matches!(self, Promote | Check | Start | Win | Lose | Draw)
     }
+
+    /// Wood and steel never sound the same twice.
+    fn varies(self) -> bool {
+        !self.sings() && !matches!(self, Self::Message | Self::Hurry)
+    }
+}
+
+const ALL: [Sound; 38] = {
+    use Sound::*;
+    [
+        Lift,
+        Move,
+        Capture,
+        Castle,
+        Promote,
+        Check,
+        Start,
+        Win,
+        Lose,
+        Draw,
+        Hurry,
+        Message,
+        Turn,
+        Appear,
+        Vanish,
+        Knife,
+        Sword,
+        Axe,
+        Kick,
+        Bolt,
+        Hit(Role::Pawn),
+        Hit(Role::Knight),
+        Hit(Role::Bishop),
+        Hit(Role::Rook),
+        Hit(Role::Queen),
+        Hit(Role::King),
+        Thud,
+        Magic,
+        Crown,
+        Gold,
+        Chop,
+        Rumble,
+        Thunder,
+        Freeze,
+        Crack,
+        Shatter,
+        Fire,
+        Grab,
+    ]
+};
+
+/// All files with sounds and instruments, as they are called in the folder of the assets.
+pub fn files() -> impl Iterator<Item = String> {
+    let takes = |(name, count)| (1..=count).map(move |n| format!("sounds/{name}-{n}.ogg"));
+    ALL.into_iter().map(Sound::files).flat_map(takes).chain(music::files().map(|name| format!("music/{name}")))
+}
+
+/// Reads one recording: left and right in turn, [`RATE`] times in a second.
+pub fn read(file: &Path) -> Result<Vec<i16>, String> {
+    let why = |e: &dyn std::fmt::Display| format!("{}: {e}", file.display());
+    let data = std::fs::read(file).map_err(|e| why(&e))?;
+    let mut from = OggStreamReader::new(Cursor::new(data)).map_err(|e| why(&e))?;
+    if (from.ident_hdr.audio_channels, from.ident_hdr.audio_sample_rate) != (2, RATE) {
+        return Err(why(&"not in stereo or at another rate"));
+    }
+    let mut all = vec![];
+    while let Some(mut part) = from.read_dec_packet_itl().map_err(|e| why(&e))? {
+        all.append(&mut part);
+    }
+    Ok(all)
 }
 
 /// The music stays in the background. At its usual volume, a move is about 15 dB louder.
 const MUSIC: f32 = 0.25;
+/// Three thunderclaps on top of each other must not be louder than the device can play.
+const EFFECTS: f32 = 0.7;
 /// How long the sound device stays open after the last sound.
 const KEEP_OPEN: Duration = Duration::from_secs(8);
 /// While music plays, how often we look whether its device is still there.
 const LOOK: Duration = Duration::from_secs(2);
 
 enum Order {
-    /// How high (1 is normal), how far to the right (-1 to 1), how loud.
+    /// How high (1 is as recorded), how far to the right (-1 to 1), how loud.
     Play(Sound, f32, f32, f32),
     /// How loud the music should be. Zero ends it.
     Music(f32),
@@ -140,7 +261,7 @@ impl Sounds {
 
     /// Takes over what the settings say. The ear hears loudness in steps of a factor, so the numbers are squared.
     pub fn set(&mut self, effects: f32, music: f32) {
-        self.effects = effects * effects;
+        self.effects = EFFECTS * effects * effects;
         let music = MUSIC * music * music;
         if (self.music - music).abs() > 0.0005 {
             self.music = music;
@@ -164,7 +285,10 @@ impl Sounds {
 
 /// Everything that belongs to the sound device.
 struct Stage {
-    made: HashMap<Sound, Vec<f32>>,
+    /// What has been read so far. A game without the cinema never needs its sounds.
+    read: HashMap<(Sound, usize), Vec<i16>>,
+    /// Which recording was the last one, because the same one twice sounds like a machine.
+    last: HashMap<Sound, usize>,
     dice: Dice,
     device: Option<MixerDeviceSink>,
     /// The device has gone, for example because somebody pulled the headphones out.
@@ -176,14 +300,21 @@ struct Stage {
 /// What the music should do. It looks here while it plays.
 struct Wish {
     loud: AtomicU32,
-    /// In which key it is, in half-tones above C.
-    key: AtomicI32,
+    /// For how many more samples somebody else plays, and the music steps back.
+    guest: AtomicU32,
+}
+
+impl Wish {
+    fn new(loud: f32) -> Arc<Self> {
+        Arc::new(Self { loud: AtomicU32::new(loud.to_bits()), guest: AtomicU32::new(0) })
+    }
 }
 
 impl Stage {
     fn new(seed: u32) -> Self {
         Self {
-            made: HashMap::new(),
+            read: HashMap::new(),
+            last: HashMap::new(),
             dice: Dice::new(seed),
             device: None,
             broken: Arc::default(),
@@ -227,20 +358,29 @@ impl Stage {
         match order {
             Order::Play(sound, pitch, side, loud) => {
                 self.open();
-                let key = self.music.as_ref().filter(|_| self.wanted > 0.0).map_or(0, |m| m.key.load(Relaxed));
-                let mut pitch = pitch * if sound.sings() { in_key(key) } else { 1.0 };
-                let mut loud = loud;
+                let (mut pitch, mut loud) = (pitch, loud);
                 if sound.varies() {
-                    pitch *= self.dice.between(0.96, 1.04);
+                    pitch *= self.dice.between(0.97, 1.03);
                     loud *= self.dice.between(0.85, 1.0);
                 }
-                let samples = self.made.entry(sound).or_insert_with(|| make(sound));
+                let take = self.choose(sound);
+                let samples = self.read.entry((sound, take)).or_insert_with(|| {
+                    let file = place::assets().join(format!("sounds/{}-{}.ogg", sound.files().0, take + 1));
+                    read(&file).unwrap_or_else(|why| {
+                        warn!("a sound is missing: {why}");
+                        vec![]
+                    })
+                });
+                if let Some(music) = self.music.as_ref().filter(|_| sound.sings()) {
+                    music.guest.fetch_max(samples.len() as u32 / 2, Relaxed);
+                }
+                let loud = loud / f32::from(i16::MAX);
                 let sides = [loud * (1.0 - side.max(0.0)), loud * (1.0 + side.min(0.0))];
                 let samples: Vec<f32> =
-                    samples.iter().zip(sides.into_iter().cycle()).map(|(s, side)| s * side).collect();
+                    samples.iter().zip(sides.into_iter().cycle()).map(|(s, side)| f32::from(*s) * side).collect();
                 // Played faster, it sounds higher.
                 let rate = NonZero::new((RATE as f32 * pitch) as u32).unwrap_or(rate());
-                if let Some(device) = &self.device {
+                if let Some(device) = self.device.as_ref().filter(|_| !samples.is_empty()) {
                     device.mixer().add(SamplesBuffer::new(TWO, rate, samples));
                 }
             }
@@ -251,6 +391,17 @@ impl Stage {
         }
     }
 
+    /// One of the recordings of a sound, but not the last one again.
+    fn choose(&mut self, sound: Sound) -> usize {
+        let count = sound.files().1;
+        let mut take = (self.dice.roll() * count as f32) as usize % count;
+        if self.last.get(&sound) == Some(&take) {
+            take = (take + 1) % count;
+        }
+        self.last.insert(sound, take);
+        take
+    }
+
     /// Starts the music if there should be some, and tells it how loud to be.
     fn keep_music(&mut self) {
         // Music that has faded away is gone. Only we still hold its wish then.
@@ -258,7 +409,7 @@ impl Stage {
         if self.wanted > 0.0 {
             self.open();
             if let (None, Some(device)) = (&self.music, &self.device) {
-                let wish = Arc::new(Wish { loud: AtomicU32::new(0), key: AtomicI32::new(0) });
+                let wish = Wish::new(0.0);
                 let seed = (self.dice.roll() * 1e9) as u32;
                 device.mixer().add(Playing::new(Music::new(seed), wish.clone()));
                 self.music = Some(wish);
@@ -283,11 +434,6 @@ const TWO: NonZero<u16> = NonZero::new(2).expect("not zero");
 
 fn rate() -> NonZero<u32> {
     NonZero::new(RATE).expect("not zero")
-}
-
-/// The effects are written in C. This brings them to the key of the music, up or down, whichever is closer.
-fn in_key(key: i32) -> f32 {
-    2f32.powf((key + 6).rem_euclid(12) as f32 / 12.0 - 0.5)
 }
 
 /// Music on its way to the loudspeakers.
@@ -315,12 +461,16 @@ impl Iterator for Playing {
         }
         if self.count == 0 {
             self.wanted = f32::from_bits(self.wish.loud.load(Relaxed));
-            self.wish.key.store(self.music.key(), Relaxed);
             if self.wanted == 0.0 && self.loud < 0.0001 && self.music.has_begun() {
                 // From now on every time, because the change of the sample rate does not notice a single end.
                 return None;
             }
             self.count = 256;
+            let guest = self.wish.guest.load(Relaxed);
+            if guest > 0 {
+                self.wanted *= 0.15;
+                self.wish.guest.store(guest.saturating_sub(self.count), Relaxed);
+            }
         }
         self.count -= 1;
         // It comes within two seconds and goes within one.
@@ -433,370 +583,40 @@ pub fn noises(
     }
 }
 
-/// Adds sounds on top of each other.
-struct Mix(Vec<f32>);
-
-const BELL: &[(f32, f32)] = &[(1.0, 1.0), (2.0, 0.35), (3.01, 0.15)];
-/// Softer than a bell: a wooden bar with a tube below it.
-const BAR: &[(f32, f32)] = &[(1.0, 1.0), (3.93, 0.16), (9.2, 0.03)];
-const METAL: &[(f32, f32)] = &[(1.0, 0.7), (1.58, 0.5), (2.24, 0.4), (2.92, 0.3), (4.1, 0.2)];
-/// How a wooden board sounds when a piece touches it: pitch, loudness, and how fast that part is gone.
-const BOARD: [(f32, f32, f32); 6] = [
-    (172.0, 0.9, 40.0),
-    (291.0, 0.7, 52.0),
-    (463.0, 0.5, 66.0),
-    (828.0, 0.36, 100.0),
-    (1410.0, 0.24, 150.0),
-    (2260.0, 0.12, 230.0),
-];
-
-impl Mix {
-    fn new(seconds: f32) -> Self {
-        Self(vec![0.0; (seconds * RATE as f32) as usize])
-    }
-
-    fn add(&mut self, from: f32, voice: impl Fn(f32) -> f32) {
-        let start = (from * RATE as f32) as usize;
-        for (i, s) in self.0.iter_mut().skip(start).enumerate() {
-            *s += voice(i as f32 / RATE as f32);
-        }
-    }
-
-    /// A tone that starts at once and fades away. `parts` are its overtones: how many times higher, how loud.
-    fn tone(&mut self, from: f32, pitch: f32, fade: f32, loud: f32, parts: &[(f32, f32)]) {
-        self.add(from, |t| {
-            let start = (t * 400.0).min(1.0);
-            parts.iter().map(|&(k, v)| v * (-t * fade * k.sqrt()).exp() * (TAU * pitch * k * t).sin()).sum::<f32>()
-                * loud
-                * start
-        });
-    }
-
-    /// A piece with felt below it is put on the board. A large one has a small `pitch`.
-    fn wood(&mut self, from: f32, pitch: f32, loud: f32) {
-        self.add(from, |t| {
-            let parts = BOARD.iter().map(|&(hz, v, fade)| v * (-t * fade).exp() * (TAU * hz * pitch * t).sin());
-            parts.sum::<f32>() * loud * (t * 1500.0).min(1.0)
-        });
-        self.noise(from, loud * 0.45, |t| (0.3, (-t * 300.0).exp()));
-    }
-
-    /// Two pieces touch each other.
-    fn clack(&mut self, from: f32, loud: f32) {
-        for (hz, v, fade) in [(1180.0, 0.6, 95.0), (1930.0, 0.45, 120.0), (3150.0, 0.25, 170.0)] {
-            self.tone(from, hz, fade, v * loud, &[(1.0, 1.0)]);
-        }
-        self.noise(from, loud * 0.4, |t| (0.5, (-t * 420.0).exp()));
-    }
-
-    /// Hiss. The function tells how bright it is (0 to 1) and how loud after `t` seconds.
-    fn noise(&mut self, from: f32, loud: f32, shape: impl Fn(f32) -> (f32, f32)) {
-        let start = (from * RATE as f32) as usize;
-        let (mut dice, mut low) = (Dice::new(0x2545_F491), 0.0);
-        for (i, s) in self.0.iter_mut().skip(start).enumerate() {
-            let (bright, volume) = shape(i as f32 / RATE as f32);
-            low += (dice.between(-1.0, 1.0) - low) * bright;
-            *s += low * volume * loud;
-        }
-    }
-
-    /// A deep blow, `hz` low.
-    fn blow(&mut self, from: f32, hz: f32, fade: f32, loud: f32) {
-        self.add(from, |t| {
-            (TAU * (hz * t + 5.0 * (1.0 - (-t * 28.0).exp()) * hz / 60.0)).sin() * (-t * fade).exp() * loud
-        });
-    }
-
-    /// Puts the sound into a room, left and right one after the other. Never too loud, and without a click at the end.
-    fn done(mut self, room: Option<(f32, f32)>) -> Vec<f32> {
-        let (seconds, share) = room.unwrap_or((0.4, 0.16));
-        let tail = (seconds * 0.8 * RATE as f32) as usize;
-        self.0.extend(std::iter::repeat_n(0.0, tail));
-        let n = self.0.len();
-        let mut room = Room::new(0.32, seconds, 0.5);
-        let both = self.0.iter().enumerate().flat_map(|(i, s)| {
-            let end = ((n - i) as f32 / 900.0).min(1.0);
-            room.answer([*s, *s]).map(|echo| ((s + echo * share) * 0.55).tanh() * end)
-        });
-        both.collect()
-    }
-}
-
-fn hill(t: f32, length: f32) -> f32 {
-    (t / length * TAU / 2.0).sin().max(0.0) * f32::from(t < length)
-}
-
-// The tones of the chimes.
-const G3: f32 = 196.0;
-const C4: f32 = 261.6;
-const E4: f32 = 329.6;
-const G4: f32 = 392.0;
-const A4: f32 = 440.0;
-const C5: f32 = 523.3;
-const D5: f32 = 587.3;
-const E5: f32 = 659.3;
-const G5: f32 = 784.0;
-const A5: f32 = 880.0;
-const C6: f32 = 1046.5;
-const D6: f32 = 1174.7;
-const E6: f32 = 1318.5;
-const G6: f32 = 1568.0;
-
-/// Left and right, one after the other.
-fn make(sound: Sound) -> Vec<f32> {
-    let mut m;
-    let mut room = None;
-    match sound {
-        Sound::Lift => {
-            m = Mix::new(0.12);
-            m.wood(0.0, 1.35, 0.16);
-            m.noise(0.0, 0.10, |t| (0.18, hill(t, 0.07)));
-        }
-        Sound::Move => {
-            m = Mix::new(0.25);
-            m.wood(0.0, 1.0, 0.75);
-            // It settles.
-            m.wood(0.052, 1.12, 0.16);
-        }
-        Sound::Capture => {
-            m = Mix::new(0.4);
-            m.clack(0.0, 0.7);
-            m.wood(0.075, 0.9, 0.95);
-            m.wood(0.135, 1.1, 0.18);
-        }
-        Sound::Castle => {
-            m = Mix::new(0.5);
-            m.wood(0.0, 0.88, 0.75);
-            m.noise(0.05, 0.16, |t| (0.12, hill(t, 0.15)));
-            m.wood(0.2, 0.96, 0.8);
-        }
-        Sound::Promote => {
-            m = Mix::new(1.5);
-            m.wood(0.0, 0.9, 0.7);
-            for (i, hz) in [C5, E5, G5, C6, E6].into_iter().enumerate() {
-                m.tone(0.08 + i as f32 * 0.075, hz, 4.5, 0.2, BELL);
-            }
-            room = Some((1.6, 0.5));
-        }
-        Sound::Check => {
-            m = Mix::new(0.8);
-            m.wood(0.0, 1.0, 0.7);
-            m.tone(0.05, G5, 7.0, 0.26, BELL);
-            m.tone(0.05, D6, 8.0, 0.15, BELL);
-            room = Some((1.0, 0.35));
-        }
-        Sound::Start => {
-            m = Mix::new(1.2);
-            m.tone(0.0, G4, 4.0, 0.3, BAR);
-            m.tone(0.17, C5, 3.5, 0.32, BAR);
-            room = Some((1.4, 0.5));
-        }
-        Sound::Win => {
-            m = Mix::new(2.4);
-            m.tone(0.0, C4, 1.8, 0.3, BELL);
-            for (i, hz) in [G4, C5, E5, G5, C6].into_iter().enumerate() {
-                m.tone(i as f32 * 0.12, hz, 2.6, 0.27, BELL);
-            }
-            m.tone(0.62, E6, 3.2, 0.12, BELL);
-            room = Some((2.2, 0.6));
-        }
-        // Kind, not mocking. Children lose too.
-        Sound::Lose => {
-            m = Mix::new(2.2);
-            for (i, hz) in [A4, G4, E4, C4].into_iter().enumerate() {
-                m.tone(i as f32 * 0.22, hz, 2.6, 0.3, BAR);
-            }
-            m.tone(0.66, G3, 1.8, 0.22, BAR);
-            room = Some((2.0, 0.6));
-        }
-        Sound::Draw => {
-            m = Mix::new(1.9);
-            m.tone(0.0, G4, 2.8, 0.3, BAR);
-            m.tone(0.24, D5, 2.8, 0.26, BAR);
-            m.tone(0.48, G4, 2.4, 0.3, BAR);
-            room = Some((1.8, 0.6));
-        }
-        Sound::Hurry => {
-            m = Mix::new(0.12);
-            m.clack(0.0, 0.32);
-        }
-        Sound::Message => {
-            m = Mix::new(0.6);
-            m.tone(0.0, E5, 10.0, 0.32, BAR);
-            m.tone(0.1, A5, 8.0, 0.32, BAR);
-            room = Some((0.8, 0.35));
-        }
-        Sound::Turn => {
-            m = Mix::new(0.95);
-            m.noise(0.0, 0.7, |t| (0.02 + 0.05 * hill(t, 0.9), hill(t, 0.9)));
-        }
-        Sound::Puff => {
-            m = Mix::new(0.4);
-            m.noise(0.0, 1.0, |t| (0.12, (t * 60.0).min(1.0) * (-t * 13.0).exp()));
-            m.blow(0.0, 90.0, 24.0, 0.2);
-        }
-        Sound::Knife => {
-            m = Mix::new(0.2);
-            m.noise(0.0, 1.0, |t| (0.2 + 0.5 * hill(t, 0.15), hill(t, 0.15)));
-        }
-        Sound::Sword => {
-            m = Mix::new(0.9);
-            m.noise(0.0, 1.1, |t| (0.10 + 0.4 * hill(t, 0.24), hill(t, 0.24)));
-            m.tone(0.1, 1870.0, 7.0, 0.10, METAL);
-            m.tone(0.1, 1893.0, 7.5, 0.08, METAL);
-        }
-        Sound::Axe => {
-            m = Mix::new(0.65);
-            // Around twice.
-            for (at, loud) in [(0.0, 0.9), (0.27, 1.4)] {
-                m.noise(at, loud, |t| (0.04 + 0.13 * hill(t, 0.3), hill(t, 0.3)));
-            }
-        }
-        Sound::Kick => {
-            m = Mix::new(0.3);
-            m.noise(0.0, 1.0, |t| (0.06 + 0.1 * hill(t, 0.2), hill(t, 0.2)));
-        }
-        Sound::Bolt => {
-            m = Mix::new(0.5);
-            m.add(0.0, |t| 0.3 * hill(t, 0.36) * (TAU * (300.0 * t + 1500.0 * t * t)).sin());
-            m.noise(0.0, 0.8, |t| (0.15 + 0.4 * hill(t, 0.36), hill(t, 0.36)));
-            room = Some((0.9, 0.4));
-        }
-        Sound::Hit => {
-            m = Mix::new(0.45);
-            m.blow(0.0, 66.0, 13.0, 1.0);
-            m.noise(0.0, 1.2, |t| (0.35, (-t * 32.0).exp()));
-            m.wood(0.0, 0.7, 0.8);
-        }
-        Sound::Thud => {
-            m = Mix::new(0.5);
-            m.blow(0.0, 52.0, 11.0, 1.0);
-            m.tone(0.0, 510.0, 22.0, 0.16, METAL);
-            m.tone(0.11, 640.0, 26.0, 0.09, METAL);
-        }
-        Sound::Magic => {
-            m = Mix::new(1.0);
-            for (i, hz) in [C6, D6, E6, G6, C6 * 2.0, D6 * 2.0, E6 * 2.0].into_iter().enumerate() {
-                m.tone(i as f32 * 0.05, hz, 7.0, 0.13, BELL);
-            }
-            room = Some((1.5, 0.6));
-        }
-        // Birds around the head.
-        Sound::Stars => {
-            m = Mix::new(1.1);
-            for (i, hz) in [E6, G6, D6, G6, E6, G6].into_iter().enumerate() {
-                m.tone(i as f32 * 0.14, hz, 13.0, 0.12, BAR);
-            }
-            room = Some((0.9, 0.4));
-        }
-        Sound::Crown => {
-            m = Mix::new(1.3);
-            for (at, loud) in [(0.36, 0.4), (0.8, 0.28), (1.04, 0.16), (1.16, 0.09)] {
-                m.tone(at, 1250.0, 8.0, loud, METAL);
-                m.wood(at, 1.3, loud * 0.5);
-            }
-        }
-        Sound::Confetti => {
-            m = Mix::new(1.0);
-            m.noise(0.0, 1.0, |t| (0.4, (-t * 40.0).exp()));
-            m.blow(0.0, 160.0, 30.0, 0.5);
-            for (i, hz) in [G6, C6 * 2.0, E6 * 2.0, D6 * 2.0, G6 * 2.0].into_iter().enumerate() {
-                m.tone(0.06 + i as f32 * 0.06, hz, 14.0, 0.07, BELL);
-            }
-            room = Some((1.2, 0.5));
-        }
-        // An edge, something heavy, and something wet.
-        Sound::Chop => {
-            m = Mix::new(0.5);
-            m.noise(0.0, 0.9, |t| (0.7, (-t * 90.0).exp()));
-            m.blow(0.004, 88.0, 18.0, 0.9);
-            m.noise(0.02, 1.1, |t| (0.1 + 0.12 * (t * 60.0).sin().abs(), hill(t, 0.16)));
-            m.noise(0.16, 0.5, |t| (0.12, hill(t, 0.2) * (0.5 + 0.5 * (t * 130.0).sin())));
-        }
-        Sound::Rumble => {
-            m = Mix::new(1.9);
-            m.noise(0.0, 5.0, |t| (0.012, hill(t, 1.9) * (0.7 + 0.3 * (t * 21.0).sin() * (t * 8.0).cos())));
-            m.add(0.0, |t| 0.3 * hill(t, 1.9) * (TAU * 38.0 * t + 2.0 * (t * 9.0).sin()).sin());
-            room = Some((1.6, 0.4));
-        }
-        Sound::Thunder => {
-            m = Mix::new(2.2);
-            // It cracks a few times, and then it rolls away.
-            for (at, loud) in [(0.0, 1.3), (0.035, 0.8), (0.09, 0.9), (0.17, 0.5)] {
-                m.noise(at, loud, |t| (0.75, (-t * 55.0).exp()));
-            }
-            m.blow(0.0, 46.0, 5.0, 0.9);
-            m.noise(0.05, 5.0, |t| (0.02, (-t * 2.1).exp() * (0.6 + 0.4 * (t * 17.0).sin() * (t * 5.0).cos())));
-            room = Some((2.4, 0.5));
-        }
-        // Ice that grows: small cracks, more and more of them and higher and higher.
-        Sound::Freeze => {
-            m = Mix::new(1.2);
-            let mut dice = Dice::new(0x1CE);
-            for i in 0..44 {
-                let k = (i as f32 / 44.0).sqrt();
-                m.tone(k, 1500.0 + 3600.0 * k * dice.between(0.6, 1.0), 45.0, 0.05 + 0.05 * k, METAL);
-            }
-            m.noise(0.0, 0.35, |t| (0.3 + 0.4 * t, hill(t, 1.2)));
-            room = Some((1.2, 0.5));
-        }
-        Sound::Shatter => {
-            m = Mix::new(1.5);
-            m.noise(0.0, 1.0, |t| (0.85, (-t * 26.0).exp()));
-            m.blow(0.0, 120.0, 26.0, 0.6);
-            let mut dice = Dice::new(0x61A55);
-            for i in 0..60 {
-                let k = i as f32 / 60.0;
-                let at = k * k * 1.1 + dice.between(0.0, 0.03);
-                m.tone(at, dice.between(1900.0, 6200.0), dice.between(18.0, 42.0), 0.13 * (1.0 - 0.75 * k), METAL);
-            }
-            room = Some((1.3, 0.45));
-        }
-        Sound::Fire => {
-            m = Mix::new(2.0);
-            m.noise(0.0, 1.7, |t| (0.06 + 0.06 * (-t * 3.0).exp(), (t * 9.0).min(1.0) * (-t * 1.6).exp()));
-            m.blow(0.0, 55.0, 6.0, 0.5);
-            let mut dice = Dice::new(0xF12E);
-            for _ in 0..34 {
-                let (at, loud) = (dice.between(0.05, 1.7), dice.between(0.1, 0.4));
-                m.noise(at, loud, |t| (0.8, (-t * 260.0).exp()));
-            }
-        }
-    }
-    // As loud as they seem to the ear, measured: a swing is quieter than the hit that follows, and nothing startles.
-    let loud = match sound {
-        Sound::Knife | Sound::Sword | Sound::Bolt => 0.5,
-        Sound::Axe | Sound::Win => 0.6,
-        Sound::Crown | Sound::Start | Sound::Lose | Sound::Draw => 0.72,
-        Sound::Check | Sound::Promote | Sound::Message | Sound::Kick => 0.8,
-        Sound::Stars => 1.6,
-        _ => 1.0,
-    };
-    m.0.iter_mut().for_each(|s| *s *= loud);
-    m.done(room)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const ALL: [Sound; 31] = {
-        use Sound::*;
-        [
-            Lift, Move, Capture, Castle, Promote, Check, Start, Win, Lose, Draw, Hurry, Message, Turn, Puff, Knife,
-            Sword, Axe, Kick, Bolt, Hit, Thud, Magic, Stars, Crown, Confetti, Chop, Rumble, Thunder, Freeze, Shatter,
-            Fire,
-        ]
-    };
+    #[test]
+    fn all_recordings_are_there_audible_and_never_too_loud() {
+        let folder = place::assets();
+        for name in files() {
+            let samples = read(&folder.join(&name)).unwrap();
+            let top = samples.iter().map(|s| (f32::from(*s) / 32768.0).abs()).fold(0.0, f32::max);
+            assert!((0.04..0.99).contains(&top), "{name} has a volume of {top}");
+            let seconds = samples.len() as f32 / 2.0 / RATE as f32;
+            assert!(samples.len().is_multiple_of(2) && (0.1..8.0).contains(&seconds), "{name}: {seconds} s");
+            let quiet = |s: &[i16]| s.iter().all(|s| s.unsigned_abs() < 700);
+            let held = ["music/strings", "music/bass"].iter().any(|n| name.starts_with(n));
+            let [first, last] = [0, samples.len() - 2].map(|i| i32::from(samples[i]));
+            let ends_well = if held { (first - last).abs() < 4000 } else { quiet(&samples[samples.len() - 8..]) };
+            assert!(ends_well, "{name} ends with a click");
+        }
+        let count = |folder: &str| {
+            let names = std::fs::read_dir(place::assets().join(folder)).unwrap().map(|f| f.unwrap().file_name());
+            names.filter(|n| n.to_string_lossy().ends_with(".ogg")).count()
+        };
+        assert_eq!(count("sounds") + count("music"), files().count(), "nobody plays the others");
+    }
 
     #[test]
-    fn all_sounds_are_audible_and_never_too_loud() {
-        for s in ALL {
-            let samples = make(s);
-            let top = samples.iter().fold(0.0f32, |a, b| a.max(b.abs()));
-            assert!((0.05..0.95).contains(&top), "{s:?} has a volume of {top}");
-            assert!(samples.len().is_multiple_of(2) && samples.iter().all(|x| x.is_finite()), "{s:?}");
-            assert!(samples.last().unwrap().abs() < 0.01, "{s:?} ends with a click");
+    fn no_recording_is_played_twice_in_a_row() {
+        let mut stage = Stage::new(3);
+        for sound in ALL {
+            let count = sound.files().1;
+            let takes: Vec<_> = (0..60).map(|_| stage.choose(sound)).collect();
+            assert!(count == 1 || takes.windows(2).all(|t| t[0] != t[1]), "{sound:?}: {takes:?}");
+            assert!((0..count).all(|t| takes.contains(&t)), "{sound:?} never plays some of them");
         }
     }
 
@@ -868,16 +688,8 @@ mod tests {
     }
 
     #[test]
-    fn chimes_follow_the_key_of_the_music() {
-        assert_eq!(in_key(0), 1.0);
-        for (key, wanted) in [(2, 2), (5, 5), (10, -2), (7, -5)] {
-            assert!((in_key(key) - 2f32.powf(wanted as f32 / 12.0)).abs() < 1e-5, "{key}");
-        }
-    }
-
-    #[test]
     fn music_is_quiet_even_and_never_ends_by_itself() {
-        let wish = Arc::new(Wish { loud: AtomicU32::new(1f32.to_bits()), key: AtomicI32::new(0) });
+        let wish = Wish::new(1.0);
         let mut playing = Playing::new(Music::new(5), wish.clone());
         let second = 2 * RATE as usize;
         playing.by_ref().take(20 * second).for_each(drop);
@@ -888,6 +700,17 @@ mod tests {
             let mean = (samples.iter().map(|x| x * x).sum::<f32>() / samples.len() as f32).sqrt();
             assert!(top < 0.6 && (0.02..0.15).contains(&mean), "part {part}: {top}, {mean}");
         }
+        // It steps back for the orchestra and returns.
+        let loud = |p: &mut Playing| {
+            let part: Vec<f32> = p.by_ref().take(3 * second).collect();
+            (part.iter().map(|x| x * x).sum::<f32>() / part.len() as f32).sqrt()
+        };
+        let before = loud(&mut playing);
+        wish.guest.store(5 * RATE, Relaxed);
+        playing.by_ref().take(2 * second).for_each(drop);
+        assert!(loud(&mut playing) < before * 0.5);
+        playing.by_ref().take(3 * second).for_each(drop);
+        assert!(loud(&mut playing) > before * 0.4 && wish.guest.load(Relaxed) == 0);
         // Switched off, it fades away and then stops.
         wish.loud.store(0f32.to_bits(), Relaxed);
         let rest = playing.by_ref().count() as f32 / second as f32;
@@ -927,20 +750,14 @@ mod tests {
         assert!(first.upgrade().is_none() && stage.music.is_some_and(|m| Arc::strong_count(&m) == 2));
     }
 
-    /// Writes everything into files for listening:
-    /// `cargo test -p pawntale-app -- --ignored files_for_listening`, then look into target/sounds.
+    /// Writes three minutes of music into a file for listening:
+    /// `cargo test -p pawntale-app -- --ignored a_file_for_listening`, then look into target/sounds.
     #[test]
-    #[ignore = "only makes files"]
-    fn files_for_listening() {
+    #[ignore = "only makes a file"]
+    fn a_file_for_listening() {
         let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/sounds");
         std::fs::create_dir_all(&folder).unwrap();
-        for s in ALL {
-            let samples = make(s);
-            let source = SamplesBuffer::new(TWO, rate(), samples);
-            std::fs::write(folder.join(format!("{s:?}.wav").to_lowercase()), wav(source)).unwrap();
-        }
-        let wish = Arc::new(Wish { loud: AtomicU32::new(1f32.to_bits()), key: AtomicI32::new(0) });
-        let music = Playing::new(Music::new(1), wish).take(2 * RATE as usize * 180);
+        let music = Playing::new(Music::new(1), Wish::new(1.0)).take(2 * RATE as usize * 180);
         std::fs::write(folder.join("music.wav"), wav(music)).unwrap();
     }
 

@@ -102,10 +102,10 @@ If their needs conflict, the first screen serves families and friends. Professio
 - Tone: adventurous and a bit funny, with no blood (D-016). The only exception is the cinema, see below.
 - **Scope control:** six attackers and five possible victims (a king is never captured) make 30 pairs. We start with one attack per attacker and one defeat per victim, 11 animations in total, and add special pairs later.
 - Checkmate gets its own finale.
-- Both sides have the same adventurers. Light clothes mean White, dark clothes mean Black (D-042).
+- Both sides have the same characters. Light clothes mean White, dark clothes mean Black (D-042). They are made for players from about nine years on, so they look like people and not like toys (D-067).
 - Every character wears its own piece, so that children learn who is who: the horse of the knight, the mitre of the bishop, the battlements of the rook. Each of the six also has a colour and effects of its own.
 - Two lengths (D-044). The full scene takes 4 to 5 seconds, the camera comes close, and pieces in front duck so that everybody can see. It is meant for the child profile. Everyone else gets a short scene of about 2 seconds with a still camera.
-- **The cinema (D-066)** is for adults who ask for it: scenes of 6 to 8 seconds with slow motion, black bars and blood. There are six fates: pierced, cut to pieces, beheaded, struck by lightning, frozen and shattered, or taken to hell. Every attacker knows two of them. It is off by default, a warning comes before it, and the child profile neither offers nor shows it.
+- **The cinema (D-066)** is for adults who ask for it: scenes of 4 to 6.5 seconds with slow motion, black bars and blood. The camera stays far enough to see the battlefield. There are six fates: pierced, cut to pieces, beheaded, struck by lightning, frozen and shattered, or taken to hell. Every attacker knows two of them. It is off by default, a warning comes before it, and the child profile neither offers nor shows it.
 - No player loses time to an animation: the next clock starts when it is over (D-057). It can be skipped and is off by default in fast games (D-028).
 
 ## Chat
@@ -173,7 +173,8 @@ Accounts, rankings, public matchmaking, advertising (apart from the one line tha
 | `bevy_egui` | 0.43.2, MIT, works with Bevy 0.20. Uses egui 0.36, while the latest egui is 0.38 |
 | `shakmaty`, `pgn-reader` | 0.31.0 and 0.30.0, GPL-3.0 or later, updated in December 2026 |
 | Stockfish | Version 19, GPL-3.0, about 100 MB for each system. Its `UCI_Elo` setting goes from 1320 to 3190. We have not tested how its weakest settings feel to a beginner |
-| Animated characters | CC0 packs exist (Quaternius, KayKit). KayKit's come as glTF and are used in our prototype |
+| Sounds | CC0 recordings: the film archive of the USC on archive.org, FSD50K (Freesound), and the orchestras VSCO 2 CE and VCSL. Some large sites do not allow programs to fetch their files, and we took nothing from them |
+| Animated characters | CC0 packs exist (Quaternius, KayKit). Bodies and movements of Quaternius are the base of our characters, KayKit's were used up to version 1.2.0 |
 | Name | `pawntale` is free on crates.io and GitHub. The .com, .app and .org domains are unregistered. No game or app with this name came up on Steam, in the App Store or in a web search. In the US trademark register the only similar entry is PAWNTAILS, an abandoned application for pet toys. TMview, which covers the EU and national offices, shows no result. This is not a legal check |
 
 The licensing notes are our reading, not legal advice.

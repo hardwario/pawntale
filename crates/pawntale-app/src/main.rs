@@ -84,7 +84,7 @@ fn main() -> AppExit {
         return AppExit::Success;
     }
     if args.iter().any(|a| a == "--check") {
-        return match place::check(&costume::characters()) {
+        return match place::check(&costume::FILES, sound::files()) {
             Ok(words) => {
                 println!("{words}");
                 AppExit::Success

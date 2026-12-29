@@ -1,9 +1,17 @@
 // Copyright (C) 2026 HARDWARIO a.s.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Quiet music for concentration, made up while it plays. Slow chords, a few soft piano notes and a large room. There is no
-//! beat and no tune to follow, because both draw attention, and it never repeats. Nothing here is a recording.
-use std::f32::consts::{PI, TAU};
+//! Quiet music for concentration, made up while it plays. Slow chords of strings, a few soft notes of a piano and a large
+//! room. There is no beat and no tune to follow, because both draw attention, and it never repeats. The instruments are real:
+//! `assets/music` has single tones of them.
+use std::{
+    f32::consts::{PI, TAU},
+    sync::Arc,
+};
+
+use bevy::log::warn;
+
+use crate::{place, sound};
 
 pub const RATE: u32 = 44_100;
 /// Loudness changes in steps of so many samples. Everything in between is a straight line.
@@ -51,52 +59,78 @@ const CHORDS: &[(Chord, &[usize])] = &[
 /// The tones that fit all of these chords.
 const PENTATONIC: [i32; 5] = [0, 2, 4, 7, 9];
 
-fn pitch(note: i32) -> f32 {
-    440.0 * 2f32.powf((note - 69) as f32 / 12.0)
+/// One recorded tone: which one it is, and its samples, left and right in turn.
+type Tone = (i32, Arc<Vec<i16>>);
+
+/// The tones that were recorded, as keys of a piano. Those between them are played a little faster or slower.
+const STRINGS: [i32; 9] = [50, 53, 56, 59, 62, 65, 68, 71, 74];
+const BASS: [i32; 4] = [33, 37, 41, 45];
+const PIANO: [i32; 7] = [60, 64, 68, 72, 76, 80, 84];
+
+/// The names of all files with instruments.
+pub fn files() -> impl Iterator<Item = String> {
+    let names = |instrument, notes: &'static [i32]| notes.iter().map(move |n| format!("{instrument}-{n}.ogg"));
+    names("strings", &STRINGS).chain(names("bass", &BASS)).chain(names("piano", &PIANO))
 }
 
-/// One pure tone. It turns a pointer instead of asking for a sine every time, which is many times faster.
-struct Partial {
-    at: [f32; 2],
-    turn: [f32; 2],
-    left: f32,
-    right: f32,
-    /// What is left of it after one block.
-    fade: f32,
+/// The musicians. A tone of the strings goes on for ever, because its end fits to its beginning.
+struct Orchestra {
+    strings: Vec<Tone>,
+    bass: Vec<Tone>,
+    piano: Vec<Tone>,
 }
 
-impl Partial {
-    /// `side` goes from -1 (left) to 1 (right).
-    fn new(pitch: f32, loud: f32, side: f32, phase: f32, fade_per_second: f32) -> Self {
-        let step = TAU * pitch / RATE as f32;
-        let angle = (side + 1.0) * PI / 4.0;
-        Self {
-            at: [phase.cos(), phase.sin()],
-            turn: [step.cos(), step.sin()],
-            left: loud * angle.cos(),
-            right: loud * angle.sin(),
-            fade: (-fade_per_second * BLOCK as f32 / RATE as f32).exp(),
-        }
+impl Orchestra {
+    fn new() -> Self {
+        let read = |instrument, notes: &[i32]| {
+            let one = |note: &i32| {
+                let file = place::assets().join(format!("music/{instrument}-{note}.ogg"));
+                let samples = sound::read(&file).map_err(|why| warn!("an instrument is missing: {why}")).ok()?;
+                Some((*note, Arc::new(samples)))
+            };
+            notes.iter().filter_map(one).collect()
+        };
+        Self { strings: read("strings", &STRINGS), bass: read("bass", &BASS), piano: read("piano", &PIANO) }
     }
 }
 
+/// One tone while it sounds.
 struct Note {
-    partials: Vec<Partial>,
+    samples: Arc<Vec<i16>>,
+    /// Where it is, and how far it goes with every step. Counted in pairs of samples.
+    at: f64,
+    step: f64,
+    /// It starts again at its end.
+    held: bool,
+    sides: [f32; 2],
     /// Seconds: how long it takes to come, to stay and to go.
     rise: f32,
     stay: f32,
     fall: f32,
     age: f32,
-    loud: f32,
     /// A slow swell while it stays: how often, where it starts.
     swell: (f32, f32),
 }
 
 impl Note {
+    /// The recording nearest to a note, at the right height. `side` goes from -1 (left) to 1 (right).
+    fn new(from: &[Tone], note: i32, held: bool, loud: f32, side: f32) -> Option<Self> {
+        let (own, samples) = from.iter().min_by_key(|(own, _)| (own - note).abs())?;
+        if samples.len() < 4 {
+            return None;
+        }
+        let angle = (side + 1.0) * PI / 4.0;
+        // Both sides stay as loud as they are in the middle.
+        let sides = [angle.cos(), angle.sin()].map(|s| s * loud * std::f32::consts::SQRT_2 / f32::from(i16::MAX));
+        let step = 2f64.powf(f64::from(note - own) / 12.0);
+        let (samples, swell) = (samples.clone(), (0.0, 0.0));
+        Some(Self { samples, at: 0.0, step, held, sides, rise: 0.0, stay: 0.0, fall: 0.0, age: 0.0, swell })
+    }
+
     fn level(&self, age: f32) -> f32 {
         let smooth = |x: f32| (1.0 - (x.clamp(0.0, 1.0) * PI).cos()) / 2.0;
-        let shape = smooth(age / self.rise) * (1.0 - smooth((age - self.rise - self.stay) / self.fall));
-        shape * self.loud * (1.0 + 0.22 * (TAU * (age * self.swell.0 + self.swell.1)).sin())
+        let shape = smooth(age / self.rise.max(0.001)) * (1.0 - smooth((age - self.rise - self.stay) / self.fall));
+        shape * (1.0 + 0.22 * (TAU * (age * self.swell.0 + self.swell.1)).sin())
     }
 
     fn over(&self) -> bool {
@@ -107,18 +141,24 @@ impl Note {
         let from = self.level(self.age);
         self.age += BLOCK as f32 / RATE as f32;
         let step = (self.level(self.age) - from) / BLOCK as f32;
-        for p in &mut self.partials {
-            let ([mut x, mut y], [c, s]) = (p.at, p.turn);
-            let mut level = from;
-            for o in out.iter_mut() {
-                (x, y) = (x * c - y * s, x * s + y * c);
-                o[0] += y * p.left * level;
-                o[1] += y * p.right * level;
-                level += step;
+        let count = self.samples.len() / 2;
+        let mut level = from;
+        for o in out.iter_mut() {
+            let (here, between) = (self.at as usize, self.at.fract() as f32);
+            let next = if here + 1 < count { here + 1 } else { 0 };
+            for (side, o) in o.iter_mut().enumerate() {
+                let [a, b] = [here, next].map(|i| f32::from(self.samples[2 * i + side]));
+                *o += (a + (b - a) * between) * self.sides[side] * level;
             }
-            p.at = [x, y];
-            p.left *= p.fade;
-            p.right *= p.fade;
+            level += step;
+            self.at += self.step;
+            if self.at >= count as f64 {
+                if !self.held {
+                    self.age = f32::INFINITY;
+                    return;
+                }
+                self.at -= count as f64;
+            }
         }
     }
 }
@@ -193,6 +233,7 @@ impl Room {
 
 /// The composer and the whole orchestra.
 pub struct Music {
+    orchestra: Orchestra,
     dice: Dice,
     notes: Vec<Note>,
     /// These stay out of the room, because deep tones make it boom.
@@ -221,6 +262,7 @@ impl Music {
         let mut dice = Dice::new(seed);
         let key = 60 + dice.pick(&[-2, 0, 2, 3, 5]);
         Self {
+            orchestra: Orchestra::new(),
             next_note: dice.between(9.0, 14.0),
             dice,
             notes: vec![],
@@ -277,24 +319,15 @@ impl Music {
         }
         let (rise, fall) = (self.dice.between(5.0, 7.5), self.dice.between(8.0, 11.0));
         for (i, note) in self.voices.into_iter().enumerate() {
-            let hz = pitch(note);
-            let mut partials = vec![];
-            let bright = 0.7 + 0.6 * self.life();
-            for (k, loud) in [(1.0, 1.0), (2.0, 0.36), (3.0, 0.17 * bright), (4.0, 0.08 * bright), (5.0, 0.04 * bright)]
-            {
-                // One string carries the tone. Two weaker ones beside it are not quite in tune, which sounds warm. If all
-                // were as loud as each other, the tone would pulse.
-                let place = 0.5 * (i as f32 - 1.5) / 1.5;
-                for (side, share) in [(0.0f32, 0.8), (-1.0, 0.24), (1.0, 0.24)] {
-                    let off = 1.0 + side * self.dice.between(0.0005, 0.0019);
-                    let phase = self.dice.between(0.0, TAU);
-                    // High tones stick out, so they are softer.
-                    let loud = loud * share * (220.0 / hz).powf(0.35);
-                    partials.push(Partial::new(hz * k * off, loud, (place + 0.6 * side).clamp(-0.9, 0.9), phase, 0.0));
-                }
-            }
-            let swell = (self.dice.between(0.05, 0.11), self.dice.roll());
-            self.notes.push(Note { partials, rise, stay: length - rise, fall, age: 0.0, loud: 0.05, swell });
+            // High tones stick out, so they are softer.
+            let loud = 0.2 * 2f32.powf((57 - note) as f32 / 12.0 * 0.35) * (0.85 + 0.3 * self.life());
+            let place = 0.6 * (i as f32 - 1.5) / 1.5;
+            let Some(mut tone) = Note::new(&self.orchestra.strings, note, true, loud, place) else { continue };
+            (tone.rise, tone.stay, tone.fall) = (rise, length - rise, fall);
+            tone.swell = (self.dice.between(0.05, 0.11), self.dice.roll());
+            // Nobody starts at the same place, because then they would breathe together.
+            tone.at = f64::from(self.dice.roll()) * (tone.samples.len() / 2 - 1) as f64;
+            self.notes.push(tone);
         }
         // The bass, soft and in the middle.
         let mut bass = tones[0] + self.key;
@@ -304,10 +337,11 @@ impl Music {
         while bass < 33 {
             bass += 12;
         }
-        let partials = [(1.0, 1.0), (2.0, 0.4), (3.0, 0.1)]
-            .map(|(k, loud)| Partial::new(pitch(bass) * k, loud, 0.0, self.dice.between(0.0, TAU), 0.0));
-        let (partials, swell) = (partials.into(), (0.04, 0.0));
-        self.bass.push(Note { partials, rise: rise * 0.8, stay: length - rise, fall, age: 0.0, loud: 0.05, swell });
+        if let Some(mut tone) = Note::new(&self.orchestra.bass, bass, true, 0.24, 0.0) {
+            (tone.rise, tone.stay, tone.fall) = (rise * 0.8, length - rise, fall);
+            tone.swell = (0.04, 0.0);
+            self.bass.push(tone);
+        }
     }
 
     /// A soft piano. Now and then two to four notes in a row, then a long pause.
@@ -326,24 +360,12 @@ impl Music {
         let choices: Vec<i32> = all.filter(|n| (60..=86).contains(n)).filter(near).collect();
         let note = if choices.is_empty() { self.key + 24 } else { self.dice.pick(&choices) };
         self.last = note;
-        let hz = pitch(note);
         let touch = self.dice.between(0.55, 1.0);
         let side = self.dice.between(-0.5, 0.5);
-        let mut partials = vec![];
-        for (k, loud, fade) in
-            [(1.0f32, 1.0, 0.55), (2.0, 0.32, 1.1), (3.0, 0.12, 1.9), (4.0, 0.05, 3.0), (6.0, 0.02, 5.0)]
-        {
-            // The strings of a piano are stiff, so their overtones are a little too high.
-            let stiff = (1.0 + 0.0004 * k * k).sqrt();
-            // Three strings for each key, never exactly alike. Two are enough here.
-            for off in [0.9997, 1.0004] {
-                let loud = loud * touch.powf(k.sqrt()) * (330.0 / hz).powf(0.3) * 0.5;
-                partials.push(Partial::new(hz * k * stiff * off, loud, side, 0.0, fade * (hz / 440.0).sqrt()));
-            }
+        if let Some(mut tone) = Note::new(&self.orchestra.piano, note, false, 0.27 * touch, side) {
+            (tone.stay, tone.fall) = (7.0, 1.0);
+            self.notes.push(tone);
         }
-        // It starts softly, as if there was felt between the hammer and the strings.
-        let (swell, loud) = ((0.0, 0.0), 0.2);
-        self.notes.push(Note { partials, rise: 0.018, stay: 5.0, fall: 2.0, age: 0.0, loud, swell });
     }
 
     fn compose(&mut self) {
@@ -375,11 +397,6 @@ impl Music {
         }
         self.time += BLOCK as f32 / RATE as f32;
         self.used = 0;
-    }
-
-    /// In half-tones above C.
-    pub fn key(&self) -> i32 {
-        self.key.rem_euclid(12)
     }
 
     pub fn has_begun(&self) -> bool {

@@ -112,54 +112,6 @@ impl Builder {
         self.turn(at, &arc(0.0, 0.0, r, -90.0, 90.0));
     }
 
-    pub fn block(&mut self, at: Vec3, half: Vec3, yaw: f32) {
-        let q = Quat::from_rotation_y(yaw);
-        let sides = [
-            (Vec3::X, Vec3::Y),
-            (Vec3::NEG_X, Vec3::Y),
-            (Vec3::Y, Vec3::Z),
-            (Vec3::NEG_Y, Vec3::Z),
-            (Vec3::Z, Vec3::Y),
-            (Vec3::NEG_Z, Vec3::Y),
-        ];
-        for (n, u) in sides {
-            let v = u.cross(n);
-            let c = |a: f32, b: f32| at + q * ((n + u * a + v * b) * half);
-            self.quad([c(-1.0, -1.0), c(-1.0, 1.0), c(1.0, -1.0), c(1.0, 1.0)], [q * n; 4]);
-        }
-    }
-
-    /// A curved sheet: `at` gives a point for every pair of numbers from 0 to 1.
-    pub fn sheet(&mut self, across: usize, along: usize, at: impl Fn(f32, f32) -> Vec3) {
-        const NEAR: f32 = 1e-3;
-        let first = self.pos.len() as u32;
-        for j in 0..=along {
-            for i in 0..=across {
-                let (u, v) = (i as f32 / across as f32, j as f32 / along as f32);
-                let (du, dv) = (at(u + NEAR, v) - at(u - NEAR, v), at(u, v + NEAR) - at(u, v - NEAR));
-                self.pos.push(at(u, v).to_array());
-                self.nor.push(du.cross(dv).normalize_or(Vec3::Y).to_array());
-            }
-        }
-        let row = across as u32 + 1;
-        for j in 0..along as u32 {
-            for a in (0..across as u32).map(|i| first + j * row + i) {
-                self.idx.extend([a, a + 1, a + row, a + row, a + 1, a + row + 1]);
-            }
-        }
-    }
-
-    /// Adds another shape at its place.
-    pub fn put(&mut self, other: Self, at: Transform) {
-        let first = self.pos.len() as u32;
-        self.pos.extend(other.pos.iter().map(|&p| at.transform_point(p.into()).to_array()));
-        let turn = |n: [f32; 3]| (at.rotation * (Vec3::from(n) / at.scale)).normalize_or(Vec3::Y).to_array();
-        self.nor.extend(other.nor.into_iter().map(turn));
-        self.idx.extend(other.idx.into_iter().map(|i| i + first));
-        self.ink.extend(other.ink);
-        self.made.extend(other.made);
-    }
-
     /// Colours everything that has no colour yet. The function gets a point and how high it is in this part, from 0 to 1.
     pub fn paint(&mut self, colour: impl Fn(Vec3, f32) -> LinearRgba) {
         let fresh = &self.pos[self.ink.len()..];

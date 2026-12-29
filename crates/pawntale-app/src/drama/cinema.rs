@@ -61,19 +61,19 @@ impl Fate {
     pub fn story(self) -> Story {
         let story = |reach, hit, key, gone| Story { reach, hit, key, gone };
         match self {
-            Self::Pierce => story(0.98, 0.6, 1.55, 3.7),
-            Self::Sever => story(0.92, 0.45, 1.85, 4.2),
-            Self::Behead => story(0.95, 1.1, 1.1, 4.1),
-            Self::Storm => story(2.0, STRIKES[0], STRIKES[2], 4.1),
-            Self::Freeze => story(1.7, 1.1, 2.37, 4.0),
-            Self::Hell => story(1.45, 0.9, 2.5, 4.0),
+            Self::Pierce => story(1.35, 0.4, 1.12, 2.65),
+            Self::Sever => story(0.92, 0.35, 1.35, 2.85),
+            Self::Behead => story(0.95, 0.85, 0.85, 2.65),
+            Self::Storm => story(2.0, STRIKES[0], STRIKES[2], 2.75),
+            Self::Freeze => story(1.7, 0.75, 1.65, 2.65),
+            Self::Hell => story(1.45, 0.55, 1.65, 2.75),
         }
     }
 
     /// How far from the victim the attacker stands. Whoever wants to kick has to come closer first.
     pub fn away(self, h: f32) -> f32 {
         let reach = self.story().reach;
-        if self == Self::Freeze { reach + (0.85 - reach) * smooth(1.25, 1.9, h) } else { reach }
+        if self == Self::Freeze { reach + (0.85 - reach) * smooth(0.85, 1.25, h) } else { reach }
     }
 }
 
@@ -90,18 +90,35 @@ pub struct Story {
 }
 
 /// The times of the lightning. Not more than three flashes in a second, because more of them can hurt people.
-const STRIKES: [f32; 3] = [1.3, 1.65, 2.2];
+const STRIKES: [f32; 3] = [0.8, 1.12, 1.6];
 /// Slow motion: from when to when around the key moment, and how fast the time passes in it.
-const SLOW: (f32, f32, f32) = (-0.05, 0.15, 0.28);
+const SLOW: (f32, f32, f32) = (-0.04, 0.12, 0.3);
 
-const SLICE: &str = "1H_Melee_Attack_Slice_Diagonal";
-const STAB: &str = "1H_Melee_Attack_Stab";
-const SPIN: &str = "2H_Melee_Attack_Spin";
-const RAISE: &str = "Spellcast_Raise";
-const SHOOT: &str = "Spellcast_Shoot";
-const KICK: &str = "Unarmed_Melee_Attack_Kick";
+const STAB: &str = "Stab";
+const SLICE: &str = "Slice";
+/// A round and low one.
+const SWEEP: &str = "Sweep";
+const RAISE: &str = "Raise";
+const SHOOT: &str = "Shoot";
+const KICK: &str = "Kick";
+/// When [`SLICE`], [`SWEEP`] and [`KICK`] meet the victim, in seconds since they have begun.
+const CUTS: f32 = 0.43;
+const SWEEPS: f32 = 0.89;
+const KICKS: f32 = 0.42;
+
+/// All movements that somebody needs in the cinema, as attacker or as victim.
 #[cfg(test)]
-pub const CLIPS: [&str; 10] = [SLICE, STAB, SPIN, RAISE, SHOOT, KICK, "Hit_A", "Hit_B", "Death_A", "Sit_Floor_Down"];
+pub fn clips(role: Role) -> Vec<&'static str> {
+    let own = Fate::known(role).into_iter().flat_map(|f| match f {
+        Fate::Pierce => &[STAB][..],
+        Fate::Sever => &[SLICE, SWEEP],
+        Fate::Behead => &[RAISE, SLICE],
+        Fate::Storm | Fate::Hell if role == Role::King => &[KICK],
+        Fate::Storm | Fate::Hell => &[RAISE],
+        Fate::Freeze => &[SHOOT, KICK],
+    });
+    own.copied().chain(["HitA", "HitB", "Fall", "Collapse", "Panic"]).collect()
+}
 
 /// What a body looks like right now.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -115,10 +132,12 @@ pub enum Skin {
     Light,
 }
 
-/// The four looks of one material. They only differ in numbers, so the graphics card has nothing new to learn.
+/// The four looks of one material. They only differ in numbers, so the graphics card has nothing new to learn. `pale` is
+/// the brightest picture that fits, because ice is brighter than most clothes.
 pub fn skins(
     materials: &mut Assets<StandardMaterial>,
     own: &Handle<StandardMaterial>,
+    pale: Option<Handle<Image>>,
 ) -> [Handle<StandardMaterial>; 4] {
     let mut made = |change: &dyn Fn(&mut StandardMaterial)| {
         let mut m = materials.get(own).cloned().unwrap_or_default();
@@ -126,9 +145,10 @@ pub fn skins(
         materials.add(m)
     };
     let ice = made(&|m| {
-        m.base_color = Color::linear_rgb(0.55, 0.85, 1.0);
-        m.emissive = LinearRgba::rgb(0.03, 0.1, 0.17);
-        (m.perceptual_roughness, m.metallic) = (0.14, 0.0);
+        m.base_color = Color::linear_rgb(0.95, 1.5, 1.8);
+        m.base_color_texture = pale.clone().or(m.base_color_texture.take());
+        m.emissive = LinearRgba::rgb(0.05, 0.13, 0.19);
+        (m.perceptual_roughness, m.metallic, m.reflectance) = (0.22, 0.0, 0.9);
     });
     let coal = made(&|m| {
         m.base_color = Color::linear_rgb(0.045, 0.04, 0.04);
@@ -156,10 +176,10 @@ impl Limb {
     /// The bone that carries it, the end of the name of its shape, and where the cut is, along the bone, and how wide.
     fn parts(self) -> (&'static str, &'static str, f32, f32) {
         match self {
-            Self::Head => ("head", "_Head", 0.0, 0.2),
-            Self::Arm => ("upperarm.r", "_ArmRight", 0.07, 0.12),
-            Self::LeftLeg => ("upperleg.l", "_LegLeft", 0.03, 0.125),
-            Self::RightLeg => ("upperleg.r", "_LegRight", 0.03, 0.125),
+            Self::Head => ("head", "_Head", -0.07, 0.065),
+            Self::Arm => ("upperarm.r", "_ArmRight", 0.07, 0.075),
+            Self::LeftLeg => ("upperleg.l", "_LegLeft", 0.05, 0.095),
+            Self::RightLeg => ("upperleg.r", "_LegRight", 0.05, 0.095),
         }
     }
 }
@@ -194,7 +214,7 @@ impl Props {
         materials: &mut Assets<StandardMaterial>,
         own: &Handle<StandardMaterial>,
     ) -> Self {
-        // A cut with a bone in the middle, as in a cartoon. It lies flat and is one wide.
+        // A cut with a bone in the middle. It lies flat and is one wide.
         let mut wound = Builder::default();
         wound.finish = Stuff::Gem.place();
         wound.turn(Vec3::ZERO, &[vec2(0.0, -0.25), vec2(0.8, -0.2), vec2(1.0, 0.0), vec2(0.86, 0.14), vec2(0.3, 0.2)]);
@@ -204,24 +224,41 @@ impl Props {
         let mut part = |long: f32, thick: f32, thin: f32, nail: bool| {
             let mut b = Builder::default();
             b.finish = Stuff::Leather.place();
-            let side = vec2(thick - thin, long).normalize();
-            let mut shape = arc(0.0, 0.0, thick, -90.0, 0.0);
-            shape.push(vec2(thin * side.y, long));
-            shape.push(vec2(0.0, if nail { long + 0.02 } else { long }));
+            // Bones under burnt skin: a thick knuckle, a thin middle, and the last part ends in a claw.
+            let mut shape = arc(0.0, 0.0, thick, -90.0, 20.0);
+            shape.extend((1..=9).map(|i| {
+                let k = i as f32 / 9.0;
+                let r = if nail {
+                    let tip = smooth(0.3, 0.42, k);
+                    let skin = thick * (0.92 - 0.16 * (k * PI * 2.2).sin());
+                    skin + (0.62 * thick * (1.0 - k).powf(0.8) - skin) * tip
+                } else {
+                    thick + (thin - thick) * k - 0.26 * thick * (k * PI).sin()
+                };
+                vec2(r, 0.05 + (long - 0.05) * k)
+            }));
             b.turn(Vec3::ZERO, &shape);
-            b.paint(|_, k| {
-                let red = LinearRgba::rgb(0.42, 0.03, 0.012).mix(&LinearRgba::rgb(0.16, 0.008, 0.01), k);
-                if nail { red.mix(&LinearRgba::rgb(0.012, 0.01, 0.01), smooth(0.25, 0.45, k)) } else { red }
+            b.paint(|p, _| {
+                // Like coal, with a glow in the cracks.
+                let k = p.y / long;
+                let crack = (p.y * 47.0 + 3.0 * (p.x * 60.0).sin() + 2.0 * (p.z * 53.0).sin()).sin();
+                let coal = LinearRgba::rgb(0.035, 0.022, 0.02);
+                let hot = LinearRgba::rgb(0.95, 0.13, 0.015);
+                if nail && k > 0.38 {
+                    LinearRgba::rgb(0.008, 0.007, 0.007)
+                } else {
+                    coal.mix(&hot, smooth(0.72, 1.0, crack))
+                }
             });
             meshes.add(b.mesh())
         };
         let finger = [
-            part(FINGER[0], 0.115, 0.1, false),
-            part(FINGER[1], 0.108, 0.085, false),
-            part(FINGER[2], 0.09, 0.0, true),
+            part(FINGER[0], 0.085, 0.078, false),
+            part(FINGER[1], 0.082, 0.07, false),
+            part(FINGER[2], 0.072, 0.0, true),
         ];
         let mut skin = materials.get(own).cloned().unwrap_or_default();
-        skin.emissive = LinearRgba::rgb(0.05, 0.004, 0.0);
+        skin.emissive = LinearRgba::rgb(0.012, 0.002, 0.0);
         Self { wound: meshes.add(wound.mesh()), finger, skin: materials.add(skin) }
     }
 }
@@ -233,24 +270,24 @@ impl Plan {
     /// A capture in the cinema. All of it has to be over before `pawntale_net::LONGEST_SCENE`.
     pub fn cinema(fate: Fate, hero: Role, distance: f32, from_top: f32) -> Self {
         let story = fate.story();
-        let speed = if attack(hero).approach == Approach::March { 2.4 } else { 5.0 };
-        let enter = 0.45 * from_top;
-        let run = enter + 0.55;
-        let strike = run + ((distance - story.reach).max(0.0) / speed).clamp(0.2, 0.9);
+        let speed = if attack(hero).approach == Approach::March { 3.0 } else { 5.5 };
+        let enter = 0.3 * from_top;
+        let run = enter + 0.42;
+        let strike = run + ((distance - story.reach).max(0.0) / speed).clamp(0.15, 0.75);
         let gone = strike + story.gone;
-        let home = gone + 0.25;
-        Self { enter, run, strike, hit: strike + story.hit, gone, home, end: home + 0.7, pace: 1.0, fall: 1.0 }
+        let home = gone + 0.2;
+        Self { enter, run, strike, hit: strike + story.hit, gone, home, end: home + 0.5, pace: 1.0, fall: 1.0 }
     }
 
     /// The beaten king loses the crown, and then the ground opens.
     pub fn last_act(from_top: f32) -> Self {
-        let enter = 0.45 * from_top + 0.35;
-        let hit = enter + 1.3;
+        let enter = 0.3 * from_top + 0.25;
+        let hit = enter + 1.0;
         let gone = hit + Fate::Hell.story().gone;
         Self {
             enter,
-            run: enter + 0.5,
-            strike: hit - 0.4,
+            run: enter + 0.42,
+            strike: hit - 0.35,
             hit,
             gone,
             home: gone,
@@ -284,13 +321,14 @@ impl Scene {
         self.doom().map_or(1.0, |(fate, h)| pace(h - fate.story().key))
     }
 
-    /// The camera walks slowly around the fight and comes closer for the key moment.
+    /// The camera walks slowly around the fight and comes a little closer for the key moment. The battlefield around it
+    /// always stays in the picture.
     pub(super) fn film(&self, view: &mut View) {
         let Some((fate, h)) = self.doom() else { return };
         let since = h - fate.story().key;
-        view.close = if since > -0.25 && since < 0.55 { 1.55 } else { 1.0 };
+        view.close = if since > -0.25 && since < 0.45 { 0.76 } else { 0.58 };
         view.lift = if fate == Fate::Storm { 0.62 } else { 0.12 };
-        view.focus_yaw = self.yaw + 0.075 * (self.time - 3.0);
+        view.focus_yaw = self.yaw + 0.1 * (self.time - 2.0);
     }
 
     /// The black bars above and below the picture, as in a cinema.
@@ -320,7 +358,7 @@ impl Scene {
         match fate {
             Fate::Storm if STRIKES.iter().any(|s| (0.0..0.11).contains(&(h - s))) => Skin::Light,
             Fate::Storm if h > STRIKES[2] => Skin::Coal,
-            Fate::Hell if h > 2.0 => Skin::Coal,
+            Fate::Hell if h > 1.35 => Skin::Coal,
             Fate::Freeze if h > fate.story().hit => Skin::Ice,
             _ => Skin::Own,
         }
@@ -329,58 +367,58 @@ impl Scene {
     /// What the attacker does after arriving. `usual` is what happens in the other scenes.
     pub(super) fn executioner(&self, usual: Act) -> Act {
         let (Some((fate, h)), false) = (self.doom(), self.finale) else { return usual };
-        let (way, hero) = (self.way(), &self.cast[0]);
-        let story = fate.story();
+        let (way, story) = (self.way(), fate.story());
         if h < 0.0 || self.time > self.plan.gone - 0.1 {
             return usual;
         }
-        let mut lean = 0.0;
+        let (key, mut lean) = (story.key, 0.0);
         // A movement and a moment in it, or none to let it run.
         let idle = ("Idle", None);
-        let after = |t: f32| if h > t { ("Cheer", None) } else { idle };
+        let after = |t: f32| if h > t { ("Victory", None) } else { idle };
         // The staff goes up, stays there until `until`, and comes down again.
         let raise = |until: f32| match h {
-            h if h < 0.9 => (RAISE, Some(h * 1.15)),
+            h if h < 0.6 => (RAISE, Some(h * 1.72)),
             h if h < until => (RAISE, Some(1.035 + 0.05 * (h * 9.0).sin())),
-            h if h < until + 0.95 => (RAISE, Some(1.035 + h - until)),
-            _ => after(until + 1.2),
+            h if h < until + 0.6 => (RAISE, Some(1.035 + (h - until) * 1.5)),
+            _ => after(until + 0.7),
         };
         let (clip, seek) = match fate {
             Fate::Pierce => {
+                // Back and forward again.
                 let again = |from: f32, to: f32| 0.6 - 0.3 * ((h - from) / (to - from) * PI).sin();
-                lean = 0.3 * smooth(story.key, story.key + 0.3, h) * (1.0 - smooth(2.2, 2.45, h));
+                lean = 0.16 * smooth(key, key + 0.3, h) * (1.0 - smooth(1.65, 1.85, h));
                 match h {
-                    h if h < 0.6 => (STAB, Some(h)),
-                    h if h < 1.1 => (STAB, Some(again(0.6, 1.1))),
-                    h if h < story.key => (STAB, Some(again(1.1, story.key))),
-                    h if h < 2.25 => (STAB, Some(0.62)),
-                    h if h < 3.1 => (STAB, Some(0.62 + h - 2.25)),
-                    _ => after(3.2),
+                    h if h < 0.45 => (STAB, Some(0.15 + h)),
+                    h if h < 0.8 => (STAB, Some(again(0.45, 0.8))),
+                    h if h < 1.16 => (STAB, Some(again(0.8, 1.16))),
+                    h if h < 1.7 => (STAB, Some(0.62)),
+                    h if h < 2.3 => (STAB, Some(0.62 + (h - 1.7) * 1.6)),
+                    _ => after(2.35),
                 }
             }
             Fate::Sever => match h {
-                h if h < 0.95 => (SLICE, Some(h)),
-                // The whirl is low this time.
-                h if h < 3.3 => (SPIN, Some(h - 0.95)),
-                _ => after(3.4),
+                h if h < 0.6 => (SLICE, Some(h - story.hit + CUTS)),
+                // A gown hides the legs, so the second one goes for the neck.
+                h if gown(self.cast[1].kind.1) => match h - key + CUTS {
+                    u if u < 0.0 => (SLICE, Some(h - story.hit + CUTS)),
+                    u if u < 1.25 => (SLICE, Some(u)),
+                    _ => after(2.25),
+                },
+                h if h < 2.2 => (SWEEP, Some(h - key + SWEEPS)),
+                _ => after(2.25),
             },
-            Fate::Behead if hero.kind.1 == Role::Rook => match h {
-                h if h < 0.4 => (SPIN, Some(h * 0.5)),
-                h if h < 2.4 => (SPIN, Some(h - 0.2)),
-                _ => after(2.6),
+            Fate::Behead => match h - key + CUTS {
+                u if u < 0.0 => (RAISE, Some(h * 1.9)),
+                u if u < 1.25 => (SLICE, Some(u)),
+                _ => after(1.75),
             },
-            Fate::Behead => match h {
-                h if h < 0.62 => (RAISE, Some(h * 1.4)),
-                h if h < 1.65 => (SLICE, Some(h - 0.65)),
-                _ => after(2.6),
-            },
-            Fate::Storm => raise(2.5),
-            Fate::Hell => raise(2.7),
-            Fate::Freeze => match h {
-                h if h < 1.2 => (SHOOT, Some(h * 0.7)),
-                h if h < 1.95 => ("Walking_A", None),
-                h if h < 2.88 => (KICK, Some(h - 1.95)),
-                _ => after(3.1),
+            Fate::Storm => raise(1.8),
+            Fate::Hell => raise(1.85),
+            Fate::Freeze => match h - key + KICKS {
+                _ if h < 0.85 => (SHOOT, Some(h * 0.78)),
+                u if u < 0.0 => ("Walk", None),
+                u if u < 0.95 => (KICK, Some(u)),
+                _ => after(2.25),
             },
         };
         let turn = Quat::from_axis_angle(way.cross(Vec3::Y), lean) * usual.turn;
@@ -395,88 +433,86 @@ impl Scene {
         let (key, gone) = (story.key, story.gone);
         let shiver = |much: f32| vec3((h * 71.0).sin(), 0.0, (h * 83.0).sin()) * much;
         let facing = Quat::from_rotation_y((-way.x).atan2(-way.z));
-        let size = 1.0 - smooth(gone - 0.22, gone, h);
-        let mut act = Act { at: self.foe, turn: facing, size, stretch: 1.0, clip: "Idle", seek: None, speed: 1.0 };
+        let there = usual.there.min(1.0 - smooth(gone - FADE, gone - 0.02, h));
+        let mut act = Act { at: self.foe, turn: facing, there, clip: "Idle", seek: None, speed: 1.0, ..usual };
+        (act.size, act.stretch) = (1.0, 1.0);
         // Leaning back is positive.
         let (mut lean, mut turn) = (0.0, 0.0);
-        // Falls over backwards at `t` and stays there.
-        let falls = |act: &mut Act, t: f32| (act.clip, act.seek) = ("Death_A", Some((h - t).min(0.79)));
         match fate {
             Fate::Pierce => {
-                let hits = [story.hit, 1.1, key];
+                let hits = [story.hit, 0.77, key];
                 let count = hits.iter().filter(|b| h >= **b).count();
                 if let Some(last) = count.checked_sub(1).map(|i| hits[i]) {
-                    (act.clip, act.seek) = ("Hit_A", Some((h - last).min(0.24)));
-                    act.stretch = wobble(h - last, 0.16);
+                    (act.clip, act.seek) = ("HitA", Some((h - last).min(0.24)));
+                    act.stretch = wobble(h - last, 0.03);
                 }
                 // The third time the spear stays in and lifts.
-                let up = smooth(key, key + 0.35, h) * (1.0 - smooth(2.25, 2.4, h));
-                act.at += way * 0.05 * count as f32 + Vec3::Y * 0.24 * up + shiver(0.012 * up);
-                lean = 0.2 * up;
-                if h > 2.3 {
-                    falls(&mut act, 2.3);
+                let up = smooth(key, key + 0.3, h) * (1.0 - smooth(1.66, 1.8, h));
+                let pushed: f32 = hits.iter().map(|b| smooth(*b, *b + 0.1, h)).sum();
+                act.at += way * 0.05 * pushed + Vec3::Y * 0.2 * up + shiver(0.01 * up);
+                lean = 0.16 * up;
+                if h > 1.72 {
+                    (act.clip, act.seek) = ("Fall", Some((h - 1.72).min(0.79)));
                 }
             }
             Fate::Sever => {
                 let first = story.hit;
                 if h >= first {
-                    (act.clip, act.seek) = ("Hit_B", Some((h - first).min(0.8)));
-                    act.at += way * 0.1 * smooth(first, first + 0.2, h) + shiver(0.008);
-                    act.stretch = wobble(h - first, 0.14);
+                    (act.clip, act.seek) = ("HitB", Some((h - first).min(0.8)));
+                    act.at += way * 0.08 * smooth(first, first + 0.2, h) + shiver(0.006);
+                    act.stretch = wobble(h - first, 0.03);
                 }
                 if gown(role) {
                     self.headless(&mut act, &mut lean, h - key);
                 } else if h >= key {
                     // Without legs there is only one way to go. For a moment nobody understands what has happened.
                     let u = h - key;
-                    let drop = 0.36 * SIZE * costume(role).build.y;
-                    act.at.y -= drop * smooth(0.06, 0.22, u);
-                    act.stretch = wobble(u - 0.2, 0.2);
-                    turn = 0.55 * (u * 5.0).sin() * smooth(0.3, 0.5, u) * (1.0 - smooth(0.95, 1.1, u));
-                    lean = 1.42 * smooth(1.05, 1.4, u).powi(2);
-                    act.at.y += (drop + 0.14) * smooth(1.05, 1.4, u);
-                    act.at += way * 0.22 * smooth(1.05, 1.4, u) * -1.0;
+                    turn = 0.3 * (u * 6.0).sin() * smooth(0.35, 0.5, u) * (1.0 - smooth(0.7, 0.8, u));
+                    lean = 1.45 * smooth(0.75, 1.05, u).powi(2);
+                    // The hips fall to the board, and the body turns around them.
+                    let hips = HIPS * build(role);
+                    let up = way * lean.sin() + Vec3::Y * lean.cos();
+                    act.at += (Vec3::Y * (hips * (1.0 - smooth(0.03, 0.33, u)) + 0.13 * lean.sin())) - up * hips;
                 }
             }
             Fate::Behead => {
-                act.at += shiver(0.012 * smooth(0.3, 0.8, h));
+                act.at += shiver(0.01 * smooth(0.2, 0.6, h));
                 self.headless(&mut act, &mut lean, h - key);
             }
             Fate::Storm => {
                 // Looks up at the clouds.
-                lean = 0.14 * smooth(0.4, 0.8, h);
+                lean = 0.1 * smooth(0.2, 0.6, h);
                 if h > STRIKES[0] {
-                    let on = h < key + 0.3;
-                    act.at += shiver(if on { 0.03 } else { 0.0 });
-                    act.stretch = if on { 1.05 + 0.05 * (h * 60.0).sin() } else { 1.0 };
-                    (act.clip, act.seek) = ("Cheer", Some(0.42 + if on { 0.05 * (h * 55.0).sin() } else { 0.0 }));
+                    let on = h < key + 0.25;
+                    act.at += shiver(if on { 0.025 } else { 0.0 });
+                    (act.clip, act.seek) = ("Panic", Some(0.42 + if on { 0.05 * (h * 55.0).sin() } else { 0.0 }));
                 }
                 if h > CRUMBLE {
                     act.size = 0.0;
                 }
             }
             Fate::Freeze => {
-                let cold = smooth(0.35, 0.9, h) * f32::from(h < story.hit);
-                act.at += shiver(0.018 * cold);
-                (act.clip, act.seek) = ("Hit_B", Some(0.3 * smooth(0.3, 1.0, h)));
+                let cold = smooth(0.2, 0.6, h) * f32::from(h < story.hit);
+                act.at += shiver(0.014 * cold);
+                (act.clip, act.seek) = ("HitB", Some(0.3 * smooth(0.2, 0.7, h)));
                 if h > key {
                     act.size = 0.0;
                 }
             }
             Fate::Hell => {
-                if h > 0.95 {
+                if h > 0.6 {
                     // It is hot.
-                    (act.clip, act.seek) = ("Cheer", Some((h * 2.1).rem_euclid(1.6)));
-                    turn = 0.5 * (h * 9.0).sin();
-                    act.at += shiver(0.014);
+                    (act.clip, act.seek) = ("Panic", Some((h * 1.6).rem_euclid(1.6)));
+                    turn = 0.3 * (h * 8.0).sin();
+                    act.at += shiver(0.012);
                 }
                 if h > key {
-                    let down = smooth(key + 0.3, 3.5, h);
-                    (act.clip, act.seek) = ("Hit_A", Some(0.2));
+                    let down = smooth(key + 0.2, SHUT, h);
+                    (act.clip, act.seek) = ("HitA", Some(0.2));
                     turn = 0.0;
-                    act.at.y -= 1.7 * down * down;
-                    act.size = (1.0 - 0.55 * down) * f32::from(h < 3.5);
-                    act.stretch = wobble(h - key, 0.2);
+                    act.at.y -= 2.1 * down * down;
+                    act.size = (1.0 - 0.5 * down) * f32::from(h < SHUT);
+                    act.stretch = wobble(h - key, 0.04);
                 }
             }
         }
@@ -489,11 +525,11 @@ impl Scene {
         if u < 0.0 {
             return;
         }
-        act.stretch = wobble(u, 0.12);
         (act.clip, act.seek) = ("Idle", Some(0.2 + 0.3 * u));
-        *lean = 0.12 * (u * 6.0).sin() * smooth(0.25, 0.7, u) * (1.0 - smooth(1.15, 1.3, u));
-        if u > 1.2 {
-            (act.clip, act.seek) = ("Death_A", Some((u - 1.2).min(0.79)));
+        *lean = 0.07 * (u * 7.0).sin() * smooth(0.12, 0.4, u) * (1.0 - smooth(0.55, 0.75, u));
+        if u > 0.6 {
+            // The knees give way.
+            (act.clip, act.seek) = ("Collapse", Some((u - 0.6) * 1.9));
         }
     }
 
@@ -503,66 +539,67 @@ impl Scene {
         let Some((fate, h)) = self.doom() else { return vec![] };
         let (way, story, role) = (self.way(), fate.story(), self.cast[1].kind.1);
         let start = self.time - h;
-        let (foe, chest) = (self.foe, self.foe + Vec3::Y * 0.6);
+        let (foe, chest) = (self.foe, self.foe + Vec3::Y * CHEST);
+        let (neck, hips) = (foe + Vec3::Y * NECK, foe + Vec3::Y * HIPS);
         let (key, gone) = (story.key, story.gone);
         let behind = foe + way * 0.55;
         let mut all = match fate {
             Fate::Pierce => vec![
-                (0.42, foe, Swing),
+                (0.24, foe, Swing),
                 (story.hit, chest, Stab),
-                (0.95, foe, Swing),
-                (1.1, chest, Stab),
-                (1.4, foe, Swing),
+                (0.62, foe, Swing),
+                (0.77, chest, Stab),
+                (0.98, foe, Swing),
                 (key, chest, Stab),
-                (key + 0.3, foe, Puddle),
-                (2.75, behind, Thud),
-                (2.8, behind, Puddle),
+                (key + 0.25, foe, Puddle),
+                (2.2, behind, Thud),
+                (2.22, behind, Puddle),
             ],
             Fate::Sever => {
-                let mut all =
-                    vec![(0.2, foe, Swing), (story.hit, chest, Cut(Limb::Arm)), (0.7, foe, Puddle), (1.3, foe, Swing)];
+                let mut all = vec![
+                    (0.12, foe, Swing),
+                    (story.hit, chest, Cut(Limb::Arm)),
+                    (0.55, foe, Puddle),
+                    (key - 0.3, foe, Swing),
+                ];
                 if gown(role) {
-                    all.extend([
-                        (key, chest, Cut(Limb::Head)),
-                        (key + 1.65, behind, Thud),
-                        (key + 1.7, behind, Puddle),
-                    ]);
+                    all.extend([(key, neck, Cut(Limb::Head)), (key + 1.1, behind, Thud), (key + 1.12, behind, Puddle)]);
                 } else {
                     all.extend([
-                        (key, foe + Vec3::Y * 0.25, Cut(Limb::LeftLeg)),
-                        (key, foe + Vec3::Y * 0.25, Cut(Limb::RightLeg)),
-                        (key + 0.22, foe, Thud),
-                        (key + 0.25, foe, Puddle),
-                        (key + 1.4, foe + way * 0.3, Thud),
+                        (key, hips, Cut(Limb::LeftLeg)),
+                        (key, hips, Cut(Limb::RightLeg)),
+                        (key + 0.32, foe, Thud),
+                        (key + 0.34, foe, Puddle),
+                        (key + 1.05, foe + way * 0.3, Thud),
                     ]);
                 }
                 all
             }
             Fate::Behead => vec![
-                (key - 0.4, foe, Swing),
-                (key, foe + Vec3::Y * 0.8, Cut(Limb::Head)),
-                (key + 0.6, foe, Puddle),
-                (key + 1.65, behind, Thud),
-                (key + 1.7, behind, Puddle),
+                (key - 0.25, foe, Swing),
+                (key, neck, Cut(Limb::Head)),
+                (key + 0.45, foe, Puddle),
+                (key + 1.1, behind, Thud),
+                (key + 1.12, behind, Puddle),
             ],
             Fate::Storm => vec![
-                (0.05, foe, Gather),
+                (0.0, foe, Gather),
                 (STRIKES[0], foe, Strike(0)),
                 (STRIKES[1], foe, Strike(1)),
                 (STRIKES[2], foe, Strike(2)),
                 (CRUMBLE, foe, Ash),
             ],
             Fate::Freeze => vec![
-                (0.15, foe, Chill),
+                (0.05, foe, Chill),
                 (story.hit, chest, Frozen),
-                (2.15, foe, Swing),
+                (key - 0.2, foe, Swing),
                 (key, chest - way * 0.1, Shatter),
             ],
-            Fate::Hell => vec![(0.3, foe, Rumble), (story.hit, foe, Pit), (key, chest, Grab), (3.5, foe, Swallow)],
+            Fate::Hell => vec![(0.1, foe, Rumble), (story.hit, foe, Pit), (key, chest, Grab), (SHUT, foe, Swallow)],
         };
         // Splinters and ash lie there until the end, and nobody is left who could vanish.
         if !matches!(fate, Fate::Storm | Fate::Freeze | Fate::Hell) {
-            all.push((gone - 0.3, foe + way * 0.35, Cloud));
+            all.push((gone - FADE, foe + way * 0.35, Cloud));
         }
         all.into_iter().map(|(t, at, e)| (start + t, at, e)).collect()
     }
@@ -572,23 +609,28 @@ impl Scene {
         let (fate, h) = self.doom().filter(|_| !self.finale)?;
         let hero = self.cast[0].kind.1;
         let cuts: &[(f32, f32)] = match fate {
-            Fate::Pierce => &[(0.44, 0.7), (0.95, 1.2), (1.42, 1.7)],
-            Fate::Sever => &[(0.21, 0.58), (1.25, 2.0)],
-            Fate::Behead if hero == Role::Rook => &[(0.5, 1.25)],
-            Fate::Behead => &[(0.86, 1.23)],
-            Fate::Freeze => return (2.17..2.5).contains(&h).then_some([("lowerleg.r", 0.0), ("toes.r", 0.12)]),
+            Fate::Pierce => &[(0.28, 0.42), (0.64, 0.8), (1.0, 1.16)],
+            Fate::Sever if gown(self.cast[1].kind.1) => &[(0.2, 0.44), (1.2, 1.44)],
+            Fate::Sever => &[(0.2, 0.44), (1.2, 1.5)],
+            Fate::Behead => &[(0.7, 0.94)],
+            Fate::Freeze => return (1.48..1.75).contains(&h).then_some([("lowerleg.r", 0.0), ("toes.r", 0.1)]),
             _ => &[],
         };
-        let edge = if hero == Role::King { Some([(HAND, 0.35), (HAND, 1.75)]) } else { attack(hero).edge };
+        let edge = if hero == Role::King { Some([(HAND, 0.3), (HAND, 1.16)]) } else { attack(hero).edge };
         edge.filter(|_| cuts.iter().any(|c| (c.0..c.1).contains(&h)))
     }
 }
 
 /// When whoever was hit by the lightning falls to ash.
-const CRUMBLE: f32 = 3.0;
+const CRUMBLE: f32 = 2.1;
+/// When the ground closes again.
+const SHUT: f32 = 2.35;
+/// Where the legs begin.
+const HIPS: f32 = 0.69;
 
 /// Blood that flies off, `towards` more than to the other sides.
 fn spray(sparks: &mut Sparks, at: Vec3, towards: Vec3, count: usize, speed: f32, wide: f32) {
+    let count = count * 5 / 2;
     for i in 0..count {
         let off = round(i, count, 0.1) * wide + Vec3::Y * wide * (dice(i, 70) - 0.3);
         let k = dice(i, 71);
@@ -596,9 +638,9 @@ fn spray(sparks: &mut Sparks, at: Vec3, towards: Vec3, count: usize, speed: f32,
             sprite: Sprite::Drop,
             at: at + off * 0.05,
             way: Way::Fly { speed: (towards * (0.35 + 0.8 * k) + off) * speed, drag: 0.5, fall: 8.0 },
-            lay: Lay::Along(1.0 + 1.3 * dice(i, 72)),
+            lay: Lay::Along(1.2 + 2.2 * dice(i, 72)),
             life: 3.0,
-            size: (0.016 + 0.028 * dice(i, 73).powi(2), 0.015),
+            size: (0.007 + 0.016 * dice(i, 73).powi(3), 0.007),
             colour: (BLOOD.mix(&DARK_BLOOD, k), DARK_BLOOD),
             fade: (0.0, 0.95),
             ..default()
@@ -711,10 +753,10 @@ fn flame(sparks: &mut Sparks, at: Vec3, size: f32, i: usize) {
             fall: 0.0,
         },
         lay: Lay::Up(1.7 + 0.5 * k),
-        life: 0.34 + 0.24 * dice(i, 93),
-        size: (size * (0.8 + 0.5 * k), size * 0.25),
-        colour: (FIRE[0], FIRE[1]),
-        solid: 0.35,
+        life: 0.36 + 0.3 * dice(i, 93),
+        size: (size * (0.9 + 0.6 * k), size * 0.5),
+        colour: (FIRE[0].with_alpha(0.75), FIRE[1].with_alpha(0.8)),
+        solid: 0.12,
         fade: (0.12, 0.4),
         ..default()
     });
@@ -734,9 +776,9 @@ impl Scene {
         for &(bone, since, much) in &self.wounds {
             let Some(at) = marks.get(bone) else { continue };
             let out = at.rotation() * Vec3::Y;
-            for i in ticks(since, since + 1.9, 0.0065) {
-                let u = i as f32 * 0.0065;
-                let beat = (0.55 + 0.45 * (u * 11.0).sin()) * (1.0 - smooth(0.7, 1.9, u)) * much;
+            for i in ticks(since, since + 1.4, 0.003) {
+                let u = i as f32 * 0.003;
+                let beat = (0.55 + 0.45 * (u * 11.0).sin()) * (1.0 - smooth(0.5, 1.4, u)) * much;
                 if dice(i, 94) > 0.25 + beat {
                     continue;
                 }
@@ -745,9 +787,9 @@ impl Scene {
                     sprite: Sprite::Drop,
                     at: at.translation() + out * 0.03 + off * 0.06,
                     way: Way::Fly { speed: out * (0.7 + 2.2 * beat) + off * 0.9, drag: 0.4, fall: 8.0 },
-                    lay: Lay::Along(1.5),
+                    lay: Lay::Along(2.2),
                     life: 3.0,
-                    size: (0.02 + 0.022 * dice(i, 98).powi(2), 0.018),
+                    size: (0.008 + 0.012 * dice(i, 98).powi(3), 0.008),
                     colour: (BLOOD.mix(&DARK_BLOOD, dice(i, 99)), DARK_BLOOD),
                     fade: (0.0, 0.95),
                     ..default()
@@ -759,10 +801,10 @@ impl Scene {
         match fate {
             Fate::Pierce => {
                 // It runs down the spear.
-                for i in ticks(story.key + 0.05, 2.3, 0.02) {
+                for i in ticks(story.key + 0.05, 1.75, 0.02) {
                     spray(
                         sparks,
-                        body.at + Vec3::Y * 0.55 - way * 0.16,
+                        body.at + Vec3::Y * CHEST - way * 0.16,
                         -way * 0.15 - Vec3::Y * 0.2,
                         1 + i % 2,
                         1.0,
@@ -774,7 +816,7 @@ impl Scene {
             Fate::Storm => {
                 let sky = foe + Vec3::Y * CLOUDS;
                 // It flickers inside the clouds before anything happens.
-                for i in ticks(0.45, STRIKES[2], 0.3) {
+                for i in ticks(0.3, STRIKES[2], 0.3) {
                     let at = sky + round(i, 5, 0.4) * 0.8;
                     sparks.add(Bit {
                         at,
@@ -797,15 +839,15 @@ impl Scene {
                 }
                 // Little ones run over the body.
                 for i in ticks(STRIKES[0] + 0.05, STRIKES[2] + 0.35, 0.05) {
-                    let a = body.at + round(i, 7, 0.8) * 0.34 + Vec3::Y * (0.1 + 0.9 * dice(i, 100));
-                    let b = body.at + round(i + 3, 7, 0.8) * 0.34 + Vec3::Y * (0.1 + 0.9 * dice(i, 101));
+                    let a = body.at + round(i, 7, 0.8) * 0.34 + Vec3::Y * (0.1 + 1.3 * dice(i, 100));
+                    let b = body.at + round(i + 3, 7, 0.8) * 0.34 + Vec3::Y * (0.1 + 1.3 * dice(i, 101));
                     lightning(sparks, a, b, i + 40, 0.012, 0.08);
                 }
                 for i in ticks(STRIKES[2] + 0.1, CRUMBLE + 0.3, 0.04) {
                     let shade = LinearRgba::rgb(0.09, 0.09, 0.1);
                     sparks.add(Bit {
                         sprite: Sprite::Puff,
-                        at: foe + round(i, 7, 0.1) * 0.16 + Vec3::Y * (0.3 + 0.75 * dice(i, 102)),
+                        at: foe + round(i, 7, 0.1) * 0.16 + Vec3::Y * (0.3 + 1.0 * dice(i, 102)),
                         way: Way::Fly { speed: Vec3::Y * 0.9 + way * 0.15, drag: 0.6, fall: 0.0 },
                         lay: Lay::Face(i as f32, 0.7),
                         life: 0.9,
@@ -817,14 +859,14 @@ impl Scene {
                 }
             }
             Fate::Freeze => {
-                let to = foe + Vec3::Y * 0.6;
-                for i in ticks(0.2, story.hit, 0.006) {
+                let to = foe + Vec3::Y * 0.85;
+                for i in ticks(0.12, story.hit, 0.005) {
                     let off = vec3(dice(i, 103) - 0.5, dice(i, 104) - 0.5, dice(i, 105) - 0.5);
                     sparks.add(Bit {
                         sprite: [Sprite::Flake, Sprite::Glow, Sprite::Puff][i % 3],
                         way: Way::Reach {
                             from: tip + off * 0.08,
-                            to: to + off * vec3(0.7, 1.4, 0.7),
+                            to: to + off * vec3(0.6, 1.7, 0.6),
                             high: 0.1 * off.x,
                         },
                         lay: Lay::Face(i as f32, 5.0),
@@ -837,7 +879,7 @@ impl Scene {
                     });
                 }
                 // Cold air flows down from the ice and over the board.
-                for i in ticks(0.6, story.key, 0.05) {
+                for i in ticks(0.4, story.key, 0.05) {
                     let out = round(i, 9, 0.6);
                     sparks.add(Bit {
                         sprite: Sprite::Puff,
@@ -853,19 +895,20 @@ impl Scene {
                 }
             }
             Fate::Hell => {
-                let open = smooth(story.hit, story.hit + 0.4, h) * (1.0 - smooth(3.4, 3.75, h));
-                for i in ticks(story.hit, 3.6, 0.011) {
+                let open = smooth(story.hit, story.hit + 0.3, h) * (1.0 - smooth(SHUT - 0.05, SHUT + 0.22, h));
+                for i in ticks(story.hit, SHUT + 0.1, 0.009) {
                     let out = round(i, 13, 0.25) * 0.62 * open;
                     flame(sparks, foe + out + Vec3::Y * 0.01, 0.1 + 0.2 * open * dice(i, 107), i);
                 }
                 // The victim burns, too.
-                if h > 1.1 && body.size > 0.1 {
-                    for i in ticks(1.1, 3.4, 0.012) {
-                        let on = round(i, 9, 0.5) * 0.24 * body.size + Vec3::Y * (0.05 + dice(i, 108)) * body.size;
+                if h > 0.75 && body.size > 0.1 {
+                    for i in ticks(0.75, SHUT - 0.05, 0.01) {
+                        let on =
+                            round(i, 9, 0.5) * 0.24 * body.size + Vec3::Y * (0.05 + 1.3 * dice(i, 108)) * body.size;
                         flame(sparks, body.at + on, 0.17, i + 7);
                     }
                 }
-                for i in ticks(story.hit, 3.8, 0.03) {
+                for i in ticks(story.hit, SHUT + 0.25, 0.022) {
                     sparks.add(Bit {
                         at: foe + round(i, 11, 0.1) * 0.6 + Vec3::Y * 0.05,
                         way: Way::Fly {
@@ -896,7 +939,7 @@ impl Scene {
         let steel = [LinearRgba::WHITE, LinearRgba::rgb(1.0, 0.7, 0.5)];
         match effect {
             Effect::Stab => {
-                sparks.burst(at - way * 0.2, 0.22, [LinearRgba::WHITE, BLOOD]);
+                sparks.burst(at - way * 0.2, 0.16, [LinearRgba::rgb(1.0, 0.85, 0.75), BLOOD]);
                 // In at the front and out at the back.
                 spray(sparks, at + way * 0.2, way + Vec3::Y * 0.35, 46, 2.6, 0.5);
                 spray(sparks, at - way * 0.2, -way * 0.5 + Vec3::Y * 0.3, 18, 1.6, 0.5);
@@ -928,7 +971,7 @@ impl Scene {
                             rise: 0.0,
                         },
                         lay: Lay::Face(i as f32, 0.25),
-                        life: 3.3 + 0.5 * dice(i, 115),
+                        life: 2.45 + 0.4 * dice(i, 115),
                         size: (0.2, 0.36 + 0.14 * dice(i, 117)),
                         colour: (colour.with_alpha(0.95), colour.with_alpha(0.95)),
                         fade: (0.16, 0.72),
@@ -939,7 +982,7 @@ impl Scene {
             Effect::Strike(n) => {
                 let last = n == 2;
                 let from = floor + Vec3::Y * (CLOUDS + 0.1) + round(usize::from(n), 3, 0.6) * 0.5;
-                lightning(sparks, from, floor + Vec3::Y * 0.95, usize::from(n), if last { 0.06 } else { 0.036 }, 0.3);
+                lightning(sparks, from, floor + Vec3::Y * 1.4, usize::from(n), if last { 0.06 } else { 0.036 }, 0.3);
                 if last {
                     lightning(sparks, from + side * 0.3, floor + way * 0.2, 7, 0.03, 0.26);
                     lightning(sparks, from - side * 0.3, floor - way * 0.25, 9, 0.03, 0.26);
@@ -958,7 +1001,7 @@ impl Scene {
                         ..default()
                     });
                 }
-                let at = floor + Vec3::Y * 0.8;
+                let at = floor + Vec3::Y * 1.1;
                 sparks.sparks(at, Vec3::ZERO, if last { 40 } else { 18 }, 2.8, [LinearRgba::WHITE, SPARK]);
                 sparks.add(Bit {
                     at,
@@ -983,8 +1026,8 @@ impl Scene {
                         lay: Lay::Flat(0.52 * i as f32, 0.0),
                         life: 5.0,
                         size: (0.02, k * 1.15),
-                        colour: (FROST.with_alpha(0.55), ICE.with_alpha(0.4)),
-                        solid: 0.6,
+                        colour: (FROST.with_alpha(0.3), ICE.with_alpha(0.2)),
+                        solid: 0.5,
                         fade: (0.1, 0.72),
                         ..default()
                     });
@@ -1021,7 +1064,7 @@ impl Scene {
             }
             Effect::Pit => {
                 let black = LinearRgba::rgb(0.012, 0.004, 0.003);
-                let life = 3.1;
+                let life = 2.2;
                 // Burnt stone, glowing edges, deep red, and the fire far below.
                 for (i, (sprite, size, colour, solid)) in [
                     (Sprite::Pit, 1.12, black, 1.0),
@@ -1066,7 +1109,7 @@ impl Scene {
 }
 
 /// How high the clouds hang.
-const CLOUDS: f32 = 2.45;
+const CLOUDS: f32 = 2.6;
 
 /// A part that has come off. It flies, bounces and comes to rest.
 #[derive(Component)]
@@ -1129,16 +1172,27 @@ fn bake(mesh: &Mesh, own: &GlobalTransform, bones: Option<&[Mat4]>, centre: Vec3
         Some(all.fold(Mat4::ZERO, |sum, (&b, w)| sum + bones.get(usize::from(b)).copied().unwrap_or_default() * w))
     };
     let (mut pos, mut nor) = (Vec::with_capacity(points.len()), Vec::with_capacity(points.len()));
+    let grain = match mesh.attribute(Mesh::ATTRIBUTE_TANGENT) {
+        Some(VertexAttributeValues::Float32x4(all)) => Some(all),
+        _ => None,
+    };
+    let mut along = vec![];
     for (i, (&p, &n)) in points.iter().zip(normals).enumerate() {
         let m = at(i)?;
         pos.push((m.transform_point3(p.into()) - centre).to_array());
         nor.push((Mat3::from_mat4(m).inverse().transpose() * Vec3::from(n)).normalize_or(Vec3::Y).to_array());
+        if let Some(&[x, y, z, w]) = grain.and_then(|all| all.get(i)) {
+            along.push(m.transform_vector3(vec3(x, y, z)).normalize_or(Vec3::X).extend(w).to_array());
+        }
     }
     let mut made = mesh.clone();
     made.remove_attribute(Mesh::ATTRIBUTE_JOINT_INDEX);
     made.remove_attribute(Mesh::ATTRIBUTE_JOINT_WEIGHT);
     made.insert_attribute(Mesh::ATTRIBUTE_POSITION, pos);
     made.insert_attribute(Mesh::ATTRIBUTE_NORMAL, nor);
+    if !along.is_empty() {
+        made.insert_attribute(Mesh::ATTRIBUTE_TANGENT, along);
+    }
     Some(made)
 }
 
@@ -1199,7 +1253,7 @@ pub fn break_up(
                 continue;
             };
             if let Some(p) = made.attribute(Mesh::ATTRIBUTE_POSITION).and_then(|p| p.as_float3()) {
-                // Only the body tells how thick something is. Hats and swords do not count.
+                // Only the body tells how thick something is. The stone of a staff does not count.
                 points.extend(p.iter().map(|&p| (Vec3::from(p), skin.is_some())));
             }
             found.push((e, made, look.0.clone()));
@@ -1225,11 +1279,11 @@ pub fn break_up(
         let bleeds = s.fate != Some(Fate::Freeze);
         let head = limb == Limb::Head;
         let (speed, spin, thick) = match limb {
-            Limb::Head if !bleeds => (way * 1.5 + side * 0.9 + Vec3::Y * 1.9, way * 6.0, 0.25),
-            Limb::Head => (way * 0.75 + side * 0.75 + Vec3::Y * 3.3, side * -4.0 + way * 7.0, 0.25),
-            Limb::Arm => (way * 0.5 + side * 0.8 + Vec3::Y * 2.9, way * 8.0 + side * 4.0, 0.075),
-            Limb::LeftLeg => (side * 1.7 - way * 0.35 + Vec3::Y * 1.6, way * 6.0 + side * 3.0, 0.07),
-            Limb::RightLeg => (side * 1.25 + way * 1.35 + Vec3::Y * 2.2, side * -7.0 + way * 4.0, 0.07),
+            Limb::Head if !bleeds => (way * 1.5 + side * 0.9 + Vec3::Y * 1.6, way * 6.0, 0.12),
+            Limb::Head => (way * 0.75 + side * 0.75 + Vec3::Y * 2.6, side * -4.0 + way * 7.0, 0.12),
+            Limb::Arm => (way * 0.5 + side * 0.8 + Vec3::Y * 2.2, way * 8.0 + side * 4.0, 0.06),
+            Limb::LeftLeg => (side * 1.7 - way * 0.35 + Vec3::Y * 1.2, way * 6.0 + side * 3.0, 0.075),
+            Limb::RightLeg => (side * 1.25 + way * 1.35 + Vec3::Y * 1.6, side * -7.0 + way * 4.0, 0.075),
         };
         let loose = Loose {
             speed,
@@ -1280,7 +1334,7 @@ impl Rubble {
             let thin = vec3(1.0, 0.5 + dice(i, 124), 0.35 + 0.5 * dice(i, 125)) * size;
             let (speed, size, ink) = if ice {
                 // What was hit first flies fastest.
-                let near = 1.0 - ((at.y - 0.55).abs() * 1.2).min(0.75);
+                let near = 1.0 - ((at.y - 0.95).abs() * 0.9).min(0.75);
                 let speed = way * (0.4 + 4.4 * k * near) + out * 1.5 + Vec3::Y * (0.4 + 3.4 * dice(i, 126) * near);
                 (speed, thin, ICE.mix(&LinearRgba::WHITE, 0.75 * dice(i, 127)))
             } else {
@@ -1355,7 +1409,8 @@ pub fn tumble(
         l.speed.y -= 8.0 * dt;
         t.translation += l.speed * dt;
         t.rotation = Quat::from_scaled_axis(l.spin * dt) * t.rotation;
-        t.scale = Vec3::splat(left.max(0.001));
+        // It turns into light together with the body, and with it goes the wound, which cannot do that.
+        t.scale = Vec3::splat(if s.time < s.plan.gone - 0.2 { 1.0 } else { 0.001 });
         if t.translation.y < l.thick {
             t.translation.y = l.thick;
             let down = -l.speed.y;
@@ -1415,7 +1470,7 @@ pub fn grasp(
     mut fingers: Query<(Entity, &Finger, &mut Transform)>,
 ) {
     let hell =
-        theatre.scene.as_ref().and_then(|s| s.doom().filter(|d| d.0 == Fate::Hell && d.1 > 1.6).map(|d| (s, d.1)));
+        theatre.scene.as_ref().and_then(|s| s.doom().filter(|d| d.0 == Fate::Hell && d.1 > 0.95).map(|d| (s, d.1)));
     let (Some((s, h)), Some(wardrobe)) = (hell, wardrobe) else {
         fingers.iter().for_each(|f| commands.entity(f.0).despawn());
         return;
@@ -1429,10 +1484,13 @@ pub fn grasp(
     }
     let key = Fate::Hell.story().key;
     // It is as large as the victim needs it.
-    let tall = if matches!(s.cast[1].kind.1, Role::Pawn | Role::Knight) { 1.0 } else { 1.2 };
+    let tall = if s.cast[1].kind.1 == Role::Pawn { 1.2 } else { 1.3 };
     let joints = |n: usize| hand(n, h, key, tall, s.way(), s.side);
     for (_, f, mut t) in &mut fingers {
         let (at, turn, size) = joints(f.0)[f.1];
+        // What is under the board would hang out below its edge.
+        let top = at.y.max((at + turn * Vec3::Y * FINGER[f.1] * size).y);
+        let size = if top < -0.05 { 0.0 } else { size };
         *t = Transform { translation: s.foe + at, rotation: turn, scale: Vec3::splat(size) };
     }
 }
@@ -1442,10 +1500,10 @@ fn hand(n: usize, h: f32, key: f32, tall: f32, way: Vec3, side: Vec3) -> [(Vec3,
     // Four of them come up behind the victim, and the thumb is in front.
     let angle = [-1.05, -0.36, 0.34, 1.02, 2.75][n];
     let away = -side * f32::cos(angle) + way * f32::sin(angle);
-    let late = 0.05 * n as f32;
-    let up = smooth(1.65 + late, 2.2 + late, h);
-    let shut = smooth(key - 0.14, key + 0.05, h);
-    let down = smooth(key + 0.3, 3.5, h);
+    let late = 0.03 * n as f32;
+    let up = smooth(1.0 + late, 1.42 + late, h);
+    let shut = smooth(key - 0.12, key + 0.04, h);
+    let down = smooth(key + 0.2, SHUT, h);
     let size = (1.0 - 0.45 * down) * [0.92, 1.05, 1.08, 0.96, 0.95][n] * tall;
     // While it waits, it moves a little.
     let play = 0.08 * (h * 7.0 + n as f32 * 1.7).sin() * (1.0 - shut);
@@ -1518,7 +1576,8 @@ mod tests {
                 let p = s.plan;
                 assert!([p.enter, p.run, p.strike, p.hit, p.gone, p.home, p.end].is_sorted(), "{p:?}");
                 let real = length(&mut s);
-                assert!(real < longest - 0.1 && real > 5.5, "{fate:?} by {hero:?} over {distance}: {real} s");
+                // Long enough to be a story, and short enough to go on with the game.
+                assert!(real < longest - 1.5 && real > 4.0, "{fate:?} by {hero:?} over {distance}: {real} s");
             }
         }
         let mut last =
@@ -1544,7 +1603,7 @@ mod tests {
                 s.time += 1.0 / 120.0;
             }
             let [_, gone] = last.unwrap();
-            assert!(gone.size < 0.05, "{fate:?} leaves {victim:?} behind");
+            assert!(gone.size.min(gone.there) < 0.05, "{fate:?} leaves {victim:?} behind");
         }
     }
 
@@ -1576,11 +1635,11 @@ mod tests {
     #[test]
     fn the_hand_closes_around_the_victim_and_disappears() {
         for n in 0..5 {
-            let at = |h: f32| hand(n, h, 2.5, 1.2, Vec3::Z, Vec3::X);
-            assert!(at(1.6).iter().all(|p| p.0.y < 0.0), "it is hidden at first");
-            assert!(at(3.5).iter().all(|p| p.0.y < 0.0), "and at the end");
+            let at = |h: f32| hand(n, h, Fate::Hell.story().key, 1.2, Vec3::Z, Vec3::X);
+            assert!(at(0.95).iter().all(|p| p.0.y < 0.0), "it is hidden at first");
+            assert!(at(SHUT).iter().all(|p| p.0.y < 0.0), "and at the end");
             let tip = |h: f32| at(h)[2].0 + at(h)[2].1 * Vec3::Y * FINGER[2];
-            assert!(tip(2.6).xz().length() < tip(2.3).xz().length(), "finger {n} closes");
+            assert!(tip(1.72).xz().length() < tip(1.5).xz().length(), "finger {n} closes");
         }
     }
 

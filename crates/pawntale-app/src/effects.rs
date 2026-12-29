@@ -37,14 +37,15 @@ pub enum Sprite {
     Glow,
     Puff,
     Ring,
-    Star,
+    /// A small light that is so bright that it has four rays.
+    Glint,
     Streak,
     /// The magic circle of the queen, with all six pieces on it.
     Circle,
-    /// The flash of a hit, as in a comic.
+    /// The flash of a hit: many thin rays.
     Burst,
+    /// A leaf of gold.
     Paper,
-    Petal,
     Chip,
     /// Light from a lamp above.
     Beam,
@@ -59,9 +60,9 @@ pub enum Sprite {
     Flake,
 }
 
-const SPRITES: [Sprite; 17] = {
+const SPRITES: [Sprite; 16] = {
     use Sprite::*;
-    [Glow, Puff, Ring, Star, Streak, Circle, Burst, Paper, Petal, Chip, Beam, Blade, Flame, Drop, Splat, Pit, Flake]
+    [Glow, Puff, Ring, Glint, Streak, Circle, Burst, Paper, Chip, Beam, Blade, Flame, Drop, Splat, Pit, Flake]
 };
 /// The pictures are in a square of 5 x 5.
 const GRID: usize = 5;
@@ -170,14 +171,14 @@ impl Bit {
         if landed {
             let turn = (self.at.x * 37.0 + self.at.z * 53.0).rem_euclid(TAU);
             // Small drops stay round.
-            let large = self.size.0 > 0.034;
+            let large = self.size.0 > 0.017;
             *self = Self {
                 sprite: if large { Sprite::Splat } else { Sprite::Drop },
                 at: self.at.with_y(0.017),
                 way: Way::Fly { speed: Vec3::ZERO, drag: 0.0, fall: 0.0 },
                 lay: Lay::Flat(turn, 0.0),
                 life: STAINED,
-                size: (self.size.0 * 1.3, self.size.0 * if large { 2.8 } else { 1.7 }),
+                size: (self.size.0 * 1.3, self.size.0 * if large { 3.6 } else { 1.8 }),
                 fade: (0.0, 0.9),
                 age: 0.0,
                 ..*self
@@ -205,7 +206,7 @@ struct Trail {
     colour: [LinearRgba; 2],
 }
 
-const TRAIL: f32 = 0.24;
+const TRAIL: f32 = 0.15;
 
 /// Light that hits everything around for a moment.
 #[derive(Clone, Copy)]
@@ -305,17 +306,17 @@ impl Sparks {
         for i in 0..count {
             let out = round(i, count, 0.45);
             let up = dice(i, 3);
-            let shade = 0.62 + 0.3 * up;
+            let shade = 0.42 + 0.22 * up;
             let colour = LinearRgba::rgb(shade, shade, shade * 1.06);
             self.add(Bit {
                 sprite: Sprite::Puff,
                 at: at + out * 0.12 + Vec3::Y * 0.08,
                 way: Way::Fly { speed: out * reach * 3.4 + Vec3::Y * high * (0.3 + 1.5 * up), drag: 3.4, fall: 0.0 },
-                lay: Lay::Face(up * TAU, 1.4 * (dice(i, 4) - 0.5)),
-                life: 0.5 + 0.35 * dice(i, 5),
-                size: (size * 0.55, size * (1.1 + 0.6 * up)),
-                colour: (colour.with_alpha(0.85), colour.with_alpha(0.6)),
-                fade: (0.06, 0.25),
+                lay: Lay::Face(up * TAU, 0.7 * (dice(i, 4) - 0.5)),
+                life: 0.7 + 0.5 * dice(i, 5),
+                size: (size * 0.7, size * (1.6 + 0.8 * up)),
+                colour: (colour.with_alpha(0.5), colour.with_alpha(0.3)),
+                fade: (0.08, 0.15),
                 ..default()
             });
         }
@@ -345,9 +346,9 @@ impl Sparks {
                 sprite: Sprite::Streak,
                 at,
                 way: Way::Fly { speed, drag: 1.8, fall: 5.5 },
-                lay: Lay::Along(4.2),
-                life: 0.32 + 0.4 * dice(i, 8),
-                size: (0.055, 0.02),
+                lay: Lay::Along(7.0),
+                life: 0.32 + 0.45 * dice(i, 8),
+                size: (0.016 + 0.012 * dice(i, 11), 0.006),
                 colour: (colour[0], colour[1]),
                 solid: 0.8,
                 fade: (0.0, 0.6),
@@ -362,40 +363,76 @@ impl Sparks {
             let out = round(i, count, 0.2);
             let k = dice(i, 9);
             self.add(Bit {
-                sprite: if i % 3 == 0 { Sprite::Star } else { Sprite::Glow },
+                sprite: if i % 4 == 0 { Sprite::Glint } else { Sprite::Glow },
                 at: at + out * reach * 0.3,
                 way: Way::Fly { speed: out * reach * 1.6 + Vec3::Y * high * (0.5 + k), drag: 2.0, fall: -0.4 },
-                lay: Lay::Face(k * TAU, 3.0),
-                life: 0.5 + 0.5 * dice(i, 10),
-                size: (0.09 + 0.05 * k, 0.0),
+                life: 0.5 + 0.6 * dice(i, 10),
+                size: (if i % 4 == 0 { 0.09 } else { 0.03 + 0.03 * k }, 0.0),
                 colour: (colour[usize::from(i % 2 == 0)], colour[1]),
-                solid: 0.7,
+                solid: 0.4,
                 fade: (0.1, 0.5),
                 ..default()
             });
         }
     }
 
-    /// The flash of a hit: a star as in a comic and a glow behind it.
-    pub fn burst(&mut self, at: Vec3, size: f32, colour: [LinearRgba; 2]) {
-        for (sprite, k, colour, life, solid) in [
-            (Sprite::Glow, 2.0, colour[1].with_alpha(0.75), 0.26, 0.2),
-            (Sprite::Burst, 1.0, colour[1], 0.19, 1.0),
-            (Sprite::Burst, 0.62, colour[0], 0.17, 1.0),
-        ] {
+    /// Glowing dust that comes off a body and is carried up. `half` is half of the room that the body takes, and it stands
+    /// at `at`.
+    pub fn embers(&mut self, at: Vec3, half: Vec3, count: usize, colour: [LinearRgba; 2]) {
+        for i in 0..count {
+            let on = round(i, count, 0.5) * half.with_y(0.0) + Vec3::Y * half.y * 2.0 * dice(i, 12);
+            let k = dice(i, 13);
             self.add(Bit {
-                sprite,
-                at,
-                lay: Lay::Face(0.3 + k, 1.2),
-                life,
-                size: (size * k * 0.45, size * k * 1.15),
-                colour: (colour, colour),
-                solid,
-                fade: (0.0, 0.55),
+                sprite: if i % 9 == 0 { Sprite::Glint } else { Sprite::Glow },
+                at: at + on,
+                way: Way::Fly {
+                    speed: vec3(dice(i, 14) - 0.5, 0.25 + 0.75 * k, dice(i, 15) - 0.5) * 0.8,
+                    drag: 0.9,
+                    fall: -0.7,
+                },
+                life: 0.55 + 0.75 * dice(i, 16),
+                size: (if i % 9 == 0 { 0.08 } else { 0.018 + 0.03 * k * k }, 0.004),
+                colour: (colour[usize::from(i % 3 != 0)], colour[1]),
+                solid: 0.4,
+                fade: (0.25, 0.45),
                 ..default()
             });
         }
     }
+
+    /// The flash of a hit: thin rays with a bright middle, and a glow around them.
+    pub fn burst(&mut self, at: Vec3, size: f32, colour: [LinearRgba; 2]) {
+        for (sprite, k, colour, life) in [
+            (Sprite::Glow, 2.6, colour[1].with_alpha(0.5), 0.3),
+            (Sprite::Burst, 2.0, colour[1].mix(&colour[0], 0.4), 0.2),
+            (Sprite::Glow, 0.7, colour[0], 0.16),
+        ] {
+            self.add(Bit {
+                sprite,
+                at,
+                lay: Lay::Face(size * 40.0 + k, 0.0),
+                life,
+                size: (size * k * 0.5, size * k * 1.1),
+                colour: (colour, colour),
+                solid: 0.1,
+                fade: (0.0, 0.2),
+                ..default()
+            });
+        }
+    }
+}
+
+/// Clouds in numbers from 0 to 1, with large and small ones in them.
+fn cloud(p: Vec2, seed: u32) -> f32 {
+    let layer = |n: i32| {
+        let q = p * (1.7 * 2f32.powi(n));
+        let (cell, k) = (q.floor(), q - q.floor());
+        let k = k * k * (3.0 - 2.0 * k);
+        let at = |x: f32, y: f32| dice(((cell.x + x + 64.0) + (cell.y + y + 64.0) * 256.0) as usize, seed + n as u32);
+        let row = |y: f32| at(0.0, y) + (at(1.0, y) - at(0.0, y)) * k.x;
+        (row(0.0) + (row(1.0) - row(0.0)) * k.y) * 0.5f32.powi(n)
+    };
+    (0..5).map(layer).sum::<f32>() / 1.94
 }
 
 /// Draws all pictures into one. Every number is how much of the background a point covers, and light and shade are
@@ -419,27 +456,8 @@ fn atlas() -> Image {
 }
 
 fn picture(sprite: Sprite) -> Vec<u8> {
-    let star = |points: usize, inner: f32, outer: f32| {
-        let corner = |i: usize| {
-            let r = if i.is_multiple_of(2) { outer } else { inner * (1.0 + 0.25 * dice(i, 77)) };
-            let a = Vec2::from_angle(i as f32 / points as f32 * PI - PI / 2.0) * r;
-            format!("{:.2},{:.2} ", 50.0 + a.x, 50.0 + a.y)
-        };
-        (0..points * 2).map(corner).collect::<String>()
-    };
     let svg = match sprite {
-        Sprite::Star => {
-            let p = star(5, 20.0, 42.0);
-            format!(r##"<polygon points="{p}" fill="#fff" stroke="#bbb" stroke-width="7" stroke-linejoin="round"/>"##)
-        }
-        Sprite::Burst => format!(r##"<polygon points="{}" fill="#fff"/>"##, star(11, 23.0, 47.0)),
         Sprite::Paper => r##"<rect x="10" y="26" width="80" height="48" rx="4" fill="#fff"/>"##.into(),
-        Sprite::Petal => {
-            let p = "M50 90C20 72 14 38 36 14Q48 12 50 24Q52 12 64 14C86 38 80 72 50 90Z";
-            format!(
-                r##"<path d="{p}" fill="#fff"/><path d="M50 86Q46 56 50 30" fill="none" stroke="#bbb" stroke-width="4"/>"##
-            )
-        }
         Sprite::Chip => {
             r##"<path d="M16 60L30 20L66 12L88 44L74 84L34 88Z" fill="#999"/><path d="M30 20L66 12L88 44L52 50Z" fill="#fff"/>"##
                 .into()
@@ -487,18 +505,32 @@ fn picture(sprite: Sprite) -> Vec<u8> {
                 let inside = smooth(0.35, 0.9, r) * 0.45;
                 ((inside + (-((r - 0.86) / 0.05).powi(2)).exp()) * (1.0 - smooth(0.88, 0.98, r)), 1.0)
             }
+            Sprite::Glint => {
+                let ray = |a: f32, b: f32| {
+                    let left = (1.0 - a.abs()).max(0.0);
+                    left.powi(3) * (-(b / (0.012 + 0.05 * left * left)).powi(2)).exp()
+                };
+                (ray(p.x, p.y) + ray(p.y, p.x) + (-(r / 0.13).powi(2)).exp() + 0.25 * (1.0 - r).max(0.0).powi(3), 1.0)
+            }
+            Sprite::Burst => {
+                let ray = |i: usize| {
+                    let way = Vec2::from_angle((i as f32 + 0.8 * dice(i, 66)) / 23.0 * TAU);
+                    let k = p.dot(way) / (0.35 + 0.6 * dice(i, 67).powi(2));
+                    if !(0.0..1.0).contains(&k) {
+                        return 0.0;
+                    }
+                    (1.0 - k).powi(2) * (-(p.perp_dot(way) / (0.006 + 0.022 * (1.0 - k))).powi(2)).exp()
+                };
+                ((0..23).map(ray).sum::<f32>() + (-(r / 0.16).powi(2)).exp(), 1.0)
+            }
             Sprite::Puff => {
-                // Balls of smoke next to each other, light from above.
-                let ball = |c: Vec2, r: f32| 1.0 - smooth(0.35 * r, r, p.distance(c));
-                let balls = [
-                    ball(vec2(0.0, 0.05), 0.72),
-                    ball(vec2(-0.42, 0.18), 0.5),
-                    ball(vec2(0.44, 0.14), 0.48),
-                    ball(vec2(-0.2, -0.38), 0.52),
-                    ball(vec2(0.28, -0.32), 0.5),
-                ];
-                let cover = 1.0 - balls.iter().map(|b| 1.0 - b).product::<f32>();
-                (cover * (1.0 - smooth(0.8, 0.98, r)), 0.86 - 0.2 * p.y)
+                // Wisps of smoke, light from above.
+                let bent = p + 0.35 * vec2(cloud(p + 3.0, 68), cloud(p - 5.0, 69));
+                let deep = 1.12 - r + 1.1 * (cloud(bent, 70) - 0.55);
+                (
+                    smooth(0.12, 0.95, deep) * (1.0 - smooth(0.8, 1.0, r)),
+                    0.62 + 0.5 * cloud(bent + 9.0, 71) - 0.16 * p.y,
+                )
             }
             Sprite::Streak => {
                 let wide = (1.0 - p.x.abs()).max(0.0).powf(0.7);
@@ -511,12 +543,13 @@ fn picture(sprite: Sprite) -> Vec<u8> {
                 (side * smooth(-1.0, -0.5, p.y) * (1.0 - smooth(0.9, 0.99, p.y)), 1.0)
             }
             Sprite::Flame => {
-                // Round at the bottom, and a tip that bends.
+                // Thin at the bottom, and torn into tongues at the top.
                 let k = 0.5 - 0.5 * p.y;
-                let wide = 0.56 * (k * 5.0).min(1.0).sqrt() * (1.0 - k).max(0.0).powf(0.72);
-                let x = (p.x - 0.13 * (k * 5.0).sin() * k).abs();
-                let inside = 1.0 - smooth(0.25 * wide, wide + 0.01, x);
-                (inside * smooth(0.02, 0.16, k) * (1.0 - smooth(0.84, 0.95, k)), 0.65 + 0.35 * inside)
+                let x = p.x - 0.5 * k * (cloud(vec2(0.0, 1.4 * p.y + 7.0), 72) - 0.5);
+                let wide = 0.62 * (k * 4.0).min(1.0).sqrt() * (1.0 - 0.55 * k);
+                let torn = cloud(vec2(2.2 * p.x + 3.0, 0.8 * p.y), 73) - 0.25 - 0.62 * k;
+                let inside = (1.0 - smooth(0.1 * wide, wide, x.abs())) * smooth(-0.1, 0.22, torn);
+                (inside * smooth(0.03, 0.25, k) * (1.0 - smooth(0.8, 0.95, k)), 0.6 + 0.4 * inside)
             }
             Sprite::Drop => {
                 let light = (-(p.distance(vec2(-0.25, -0.3)) / 0.2).powi(2)).exp();
@@ -551,7 +584,7 @@ fn picture(sprite: Sprite) -> Vec<u8> {
             // From the inner end of the weapon (bottom) to its edge (top).
             _ => {
                 let k = 0.5 - 0.5 * p.y;
-                (k.powf(1.1) * (1.0 - smooth(0.95, 1.0, k)), 1.0)
+                (k.powi(2) * (1.0 - smooth(0.95, 1.0, k)), 1.0)
             }
         };
         let (cover, shade) = (cover.clamp(0.0, 1.0), shade.clamp(0.0, 1.0));
@@ -621,7 +654,9 @@ fn woven(bits: &[Bit], trail: Option<&Trail>, camera: &GlobalTransform, dry: f32
         };
         (x, y) = (x * size, y * size);
         // Soft things come a little closer to the camera without looking any larger, so the board does not cut them off.
-        if matches!(b.sprite, Sprite::Puff | Sprite::Glow | Sprite::Burst) && matches!(b.lay, Lay::Face(..)) {
+        if matches!(b.sprite, Sprite::Puff | Sprite::Glow | Sprite::Glint | Sprite::Burst)
+            && matches!(b.lay, Lay::Face(..))
+        {
             let near = 1.0 - (size * 0.8 / at.distance(eye).max(1.0)).min(0.3);
             (at, x, y) = (eye + (at - eye) * near, x * near, y * near);
         }
@@ -637,7 +672,7 @@ fn woven(bits: &[Bit], trail: Option<&Trail>, camera: &GlobalTransform, dry: f32
         let ink = |age: f32, k: f32| {
             let c = t.colour[1].mix(&t.colour[0], k);
             let a = (1.0 - age / TRAIL).clamp(0.0, 1.0).powf(0.9);
-            [c.red * a, c.green * a, c.blue * a, a * 0.8]
+            [c.red * a, c.green * a, c.blue * a, a * 0.45]
         };
         for w in smoothed(&t.edge).windows(2) {
             let ((a0, a1, ta), (b0, b1, tb)) = (w[0], w[1]);

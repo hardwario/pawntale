@@ -1,5 +1,15 @@
 # Changes
 
+## 1.3.0
+
+- **New characters.** All six are new figures with real proportions, for players who have grown out of toys: soldiers and kings in worn steel, a bishop with a long beard and a staff, a rook in heavy plates with an axe, and a queen in a dark gown. Each still wears its chess piece
+- They come out of glowing embers and crumble into them again. Stars and coloured confetti are gone
+- **New sounds.** Nothing is computed any more. Swords, wood, thunder, ice and fire are recordings, and an orchestra plays at the start, at check and at the end. Every role has a blow of its own, and the same recording never comes twice in a row
+- Strings, a bass and a piano play the background music. It is still made up while you play
+- The scenes of the cinema are about 30 % shorter, and the camera stays further away, so that more of the board is in the picture
+- On Linux, no other program of the same user can cut the game off from the screen reader any more (RUSTSEC-2026-0724)
+- It plays together with versions 1.1.0 to 1.2.0
+
 ## 1.2.0
 
 - In dramatic scenes, everybody can tell the characters by their pieces. The pawn wears an iron hat with a ball, the knight a helmet with the head of a horse, the bishop a mitre and a long beard, and the rook a whole tower. The queen has a gown, a collar like a fan and a sceptre, and the king a big crown and a collar of white fur

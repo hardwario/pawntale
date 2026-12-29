@@ -24,12 +24,15 @@ Pawntale is a project of [HARDWARIO a.s.](https://www.hardwario.com/) The name a
 
 | What | Where | Author | Licence |
 |---|---|---|---|
-| Characters "Adventurers" | `assets/characters` | Kay Lousberg | [CC0](assets/characters/LICENSE-adventurers.txt) |
+| Bodies, clothes and movements of the characters | `assets/characters` | Quaternius | [CC0](assets/characters/LICENSE-quaternius.txt) |
+| A few movements and weapons from "Adventurers" | `assets/characters` | Kay Lousberg | [CC0](assets/characters/LICENSE-adventurers.txt) |
+| Recordings that our sounds are mixed from | `assets/sounds` | [All of them](assets/sounds/SOURCES.txt) | CC0 or public domain |
+| Orchestra (VSCO 2 CE, VCSL) | `assets/sounds`, `assets/music` | Versilian Studios and others | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Font Bricolage Grotesque | `assets/fonts` | The Bricolage Grotesque Project Authors | [OFL 1.1](assets/fonts/Bricolage-OFL.txt) |
 | Font Figtree | `assets/fonts` | The Figtree Project Authors | [OFL 1.1](assets/fonts/Figtree-OFL.txt) |
 | Opening names | `crates/pawntale-core/data/openings` | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
-The folder `prototypes` has copies of the characters and fonts.
+The folder `prototypes` has copies of older characters and of the fonts.
 
 Installation packages also contain:
 

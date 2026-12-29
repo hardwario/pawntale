@@ -13,11 +13,7 @@ targets = [
 ]
 
 [advisories]
-ignore = [
-    # Only on Linux, only for screen readers: another program of the same user could cut the game off from them.
-    # The first good version is zbus 6.9, and accesskit_unix (0.24.2 on 2026-12-27) still needs zbus 5.
-    "RUSTSEC-2026-0724",
-]
+ignore = []
 
 [licenses]
 allow = [

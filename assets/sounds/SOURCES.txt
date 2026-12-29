@@ -1,0 +1,123 @@
+The sounds of Pawntale
+======================
+
+Every sound was mixed from several of these recordings. All of them are in the public domain or were given away under
+CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), so nobody has to be named. We thank their authors anyway.
+
+The orchestra
+-------------
+VSCO 2 Community Edition by Versilian Studios, https://github.com/sgossner/VSCO-2-CE
+Versilian Community Sample Library (VCSL), https://github.com/sgossner/VCSL
+The instruments in the folder "music" are from there as well.
+
+Sound effects of old films
+--------------------------
+From the USC Cinema and the Sunset Editorial collections, https://archive.org/details/usc-sound-effect-archive
+  GOLD_TAPE_24_Body_Falls
+    G24-11-Single Body Fall on Wood
+  GOLD_TAPE_26_Crashes
+    G26-12a-Wood Splinters
+  GOLD_TAPE_43_Seismic_Effects
+    G43-02-Thunderous Rockslide
+  Red_Library_Crashes
+    R28-11-Glass Windows Break
+    R28-12-Glass Windows Break
+  Red_Library_Fire
+    R09-54-Clear Crackling Flames
+  Red_Library_Foley_Props_4
+    R27-05-Foley Hits - Leather Wood Metal
+    R27-09-Sticks or Bones Break
+  Red_Library_Impacts
+    R28-55-Thumps on Large Hollow Wooden Surface
+  Red_Library_Weapons_Swords
+    R26-28-Sword Whooshes
+    R26-31-Large Sword Whooshes
+    R26-33-Single Large Sword Hits
+    R27-03-Large Sword Rings
+    R27-06-Draw Sword from Sheath
+    R27-07-Sword Plunges and Retracts
+  SSE_Library_DESIGNED
+    DSGNRmbl Low and ominous sound gathering storm Paramount
+  SSE_Library_ELECTRICITY
+    ELECArc Huge electrical arcs
+    ELECZap Machine made electrical lightning explosions
+  SSE_Library_EXPLOSIONS
+    EXPLReal Single heavy explosions 1
+  SSE_Library_FIRE
+    FIREGas Igniting gas jets trike and gas flame
+  SSE_Library_GLASS
+    GLASBrk Small medium glass breaking many takes
+  SSE_Library_ICE
+    ICECrsh Cement slab falling onto ice ice crash
+  SSE_Library_MAGIC
+    MAGElem Descending magic scifi tone
+  SSE_Library_METAL
+    METLCrsh Heavy metal objets crashing on stone floor
+    METLImpt Metal objects hitting and fall
+    METLImpt Misc metal hitting metal good tone bad
+  SSE_Library_ROCKS
+    ROCKCrsh Heavy stone falling onto stone
+  SSE_Library_WEAPONS
+    WEAPArmr metal armor helmet open close hinges and
+    WEAPArro Hard arrow thud into wooden po
+    WEAPArro Hard arrow thuds into soft wood
+    WEAPSwrd Sword fight
+  SSE_Library_WEATHER
+    THUN Thunder claps Universal s Castle Thunder
+  SSE_Library_WOOD
+    WOODImpt Battering ram bangs against heavy door
+
+People on Freesound
+-------------------
+The page of each recording is https://freesound.org/s/<number>/. We took them from the collection FSD50K.
+  13FPanska_Cerny_Jan      378917  Coin.wav
+  1histori                 401609  Air Explosion.wav
+  Adam_N                   148972  Squelch_4.wav
+  Alexbuk                  392055  METAL SFX & FOLEY, Long light Screeching metal scrapes on stone.wav
+  Anthousai                406273  hit - wooden 01.wav
+  Anthousai                406272  hit - wooden 02.wav
+  Anthousai                406270  hit - wooden 04.wav
+  Anthousai                406277  hit - wooden 05.wav
+  Anthousai                406276  hit - wooden 06.wav
+  Anthousai                406274  hit - wooden 08.wav
+  arseniiv                 327817  wood on wood taps.flac
+  AudioPapkin              430977  Big impact.wav
+  blukotek                 246055  Wind Chimes 02.wav
+  C_Rogers                 203375  glass-shattering_01.ogg
+  cabled_mess              348911  Glockenspiel_32_c4_01
+  chaosportal              137084  Wood Pat 07
+  contadordehistoriascast  407144  Medium Coin Spinning.wav
+  deleted_user_6479820     395418  Multiple Swish
+  deleted_user_6479820     395266  Sword Movement Single 1
+  deleted_user_6479820     395264  Sword Movement Single 3
+  gprosser                 360942  splat.ogg
+  humanoide7000            329744  Ice break
+  ihitokage                413220  Energy explosion 1
+  ihitokage                413219  Energy impact 1
+  kingsrow                 181577  Whoosh.wav
+  ldezem                   386129  Anvil - Lokomo 125 kg - Hammer on 6mm steel 1 time
+  ldezem                   386122  Anvil - Lokomo A 100 kg - Forging extremely hot steel 1 time
+  ldezem                   386119  Anvil - Lokomo A 100 kg - Forging very hot steel 1 time
+  ldezem                   386105  Anvil - Lokomo A 100 kg - Hammer on back 1 time and bright
+  ldezem                   386223  Wood - Chopping 1
+  ldezem                   386222  Wood - Chopping 4
+  lzmraul                  389458  Whoosh_1.wav
+  MattLeschuck             402402  splatter.wav
+  MTJohnson                426309  Wind Chimes.wav
+  newagesoup               351408  GLEAM-GLOW-SFX-CHIME.wav
+  newagesoup               369095  VSH-21-fist-slam-concrete wall-long.wav
+  newagesoup               369096  VSH-22-fist-slam-concrete wall-long.wav
+  olver                    130388  Clock ticking
+  parnellij                 74892  lightning strike.wav
+  Pinball_Wiz              377134  Multiple Whooshes
+  s-cheremisinov           402192  Simple Swoosh_20.wav
+  s-cheremisinov           402194  Simple Swoosh_22.wav
+  s-cheremisinov           402204  Simple Swoosh_27.wav
+  spectral9                255658  Wine Glass Hit B4
+  spectral9                255622  Wine Glass Hit G4
+  sramse                   342983  Whoosh set 2
+  supercell10              336314  06/10/2014 huge thunder from lightning strike
+  ubik83                   399234  Bar chimes 01.wav
+  ubik83                   399233  Bar chimes 02.wav
+  V-ktor                   434431  explosion09.wav
+  wjl                      267887  Short-Fireball-Woosh.flac

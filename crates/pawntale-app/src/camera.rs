@@ -240,7 +240,9 @@ pub fn animate(
     // Looking straight down through a long lens is almost free of perspective. The lens gets wider as the board tilts.
     let k = smooth(0.0, 1.0, v.tilt);
     let near = smooth(0.0, 1.0, v.focus);
-    let (pitch, fov) = ((90.0 - 50.0 * k - 14.0 * v.focus).to_radians(), (9.0 + 23.0 * k).to_radians());
+    // The fight is in the middle of the picture, also when the camera stays far away to show the battlefield.
+    let aim = smooth(0.0, 0.6, v.focus);
+    let (pitch, fov) = ((90.0 - 50.0 * k - 18.0 * v.focus).to_radians(), (9.0 + 23.0 * k).to_radians());
     let aspect = (v.area.width() / v.area.height().max(1.0)).max(0.1);
     let eye = fit(pitch, fov, aspect, k);
     let eye = eye * room(eye, pitch, fov, aspect, k, v.yaw_to);
@@ -248,13 +250,13 @@ pub fn animate(
     // stays at the same place in the window. The size follows the angle at which the board will rest, which is the
     // same before and after an automatic turn, so it does not change while the board turns.
     // For a scene the centre moves to the action and the camera comes closer.
-    let around = Quat::from_rotation_y(v.yaw + v.focus_yaw * near);
+    let around = Quat::from_rotation_y(v.yaw + v.focus_yaw * aim);
     let rotation = around * Quat::from_rotation_x(-pitch);
     let shake = rotation * vec3((v.shake * 31.0).sin(), (v.shake * 43.0).sin(), 0.0) * 0.05 * v.shake * v.shake;
     // Hats, jumps and magic need room above the fighters.
     let middle = v.focus_at * 0.9 + Vec3::Y * (0.5 + v.lift);
     let closer = 1.0 - 0.52 * near - 0.12 * (v.focus - 1.0).max(0.0);
-    let translation = middle * near + around * eye * closer + shake;
+    let translation = middle * aim + around * eye * closer + shake;
     let (mut t, mut p, mut c, room) = camera.into_inner();
     // The lamps in the room come along, too.
     let turned = Quat::from_rotation_y(v.yaw);

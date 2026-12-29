@@ -424,7 +424,7 @@ texts! {
     use_own: "Use the included one", "Použít dodaný";
     about: "About Pawntale", "O programu Pawntale";
     about_more: "© 2026 HARDWARIO a.s. Free and open source under the GPL, version 3 or later, without any warranty. No accounts, no tracking.", "© 2026 HARDWARIO a.s. Svobodný program s otevřeným kódem pod licencí GPL verze 3 nebo novější, bez jakékoli záruky. Bez účtů a bez sledování.";
-    about_thanks: "Characters by Kay Lousberg. Rules by shakmaty. Strong play by Stockfish. Opening names by lichess.org.", "Postavy vytvořil Kay Lousberg. Pravidla hlídá shakmaty. Silně hraje Stockfish. Názvy zahájení jsou z lichess.org.";
+    about_thanks: "Characters made from models by Quaternius and Kay Lousberg. Rules by shakmaty. Strong play by Stockfish. Opening names by lichess.org.", "Postavy vznikly z modelů, které vytvořili Quaternius a Kay Lousberg. Pravidla hlídá shakmaty. Silně hraje Stockfish. Názvy zahájení jsou z lichess.org.";
     on: "On", "Zapnuto";
     off: "Off", "Vypnuto";
 }

@@ -15,7 +15,7 @@ Play next to each other, across the house or across the world. No account, no ad
 [![Drawn by Bevy](https://img.shields.io/badge/drawn_by-Bevy-232326?logo=bevy)](https://bevy.org)
 [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-3fa66b)](CONTRIBUTING.md)
 
-**[pawntale.org](https://pawntale.org)** · [Pictures](#have-a-look) · [What it can do](#what-it-can-do) · [Get it](#get-it) · [Keys](#keys) · [Join in](#join-in)
+**[pawntale.org](https://pawntale.org)** · [Trailer](https://pawntale.org/#trailer) · [Pictures](#have-a-look) · [What it can do](#what-it-can-do) · [Get it](#get-it) · [Keys](#keys) · [Join in](#join-in)
 
 <br>
 
@@ -29,7 +29,7 @@ Play next to each other, across the house or across the world. No account, no ad
 
 Because most of them are made for climbing a ranking. Pawntale is made for **the people you know**: your daughter at the kitchen table, your brother in the next room, your friend abroad.
 
-- 🎭 **Captures are little scenes.** Knights, mages, barbarians and rogues play them out, without blood. Too much? Make them shorter, or switch them off. Not enough? Adults can switch on the **cinema**, where it storms, burns and bleeds.
+- 🎭 **Captures are little scenes.** Knights in armour, a bishop with his staff and a queen with dark magic play them out, without blood. Too much? Make them shorter, or switch them off. Not enough? Adults can switch on the **cinema**, where it storms, burns and bleeds.
 - 🔌 **You connect straight to each other.** Nobody has to sign up. On the home network it works without internet.
 - 🧒 **Children are safe by default.** In the child profile, the chat has only ready-made phrases and emoji, and the other player never sees the internet address.
 - ♟️ **It is serious chess underneath.** All the rules, real clocks, Stockfish 19, analysis, PGN.
@@ -140,7 +140,7 @@ Written in [Rust](https://www.rust-lang.org). [Bevy](https://bevy.org) draws the
 
 Pawntale is an open-source project of [HARDWARIO](https://www.hardwario.com/), a Czech company that makes devices and software for the internet of things.
 
-The characters are by [Kay Lousberg](https://kaylousberg.com), the opening names by [Lichess](https://github.com/lichess-org/chess-openings), and the strongest opponent is [Stockfish](https://stockfishchess.org). Thank you!
+The characters are made from models by [Quaternius](https://quaternius.com) and [Kay Lousberg](https://kaylousberg.com), and the sounds from [recordings](assets/sounds/SOURCES.txt) of many people who gave them away. The opening names are by [Lichess](https://github.com/lichess-org/chess-openings), and the strongest opponent is [Stockfish](https://stockfishchess.org). Thank you!
 
 ## Licence
 
