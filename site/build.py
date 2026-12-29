@@ -169,10 +169,10 @@ def about(t: dict, known: dict) -> str:
         "name": f"Pawntale: {t['trailer']}",
         "description": t["trailer_picture"],
         "thumbnailUrl": "https://pawntale.org" + addresses["trailer.webp"],
-        "contentUrl": "https://pawntale.org" + addresses["trailer.mp4"],
+        "contentUrl": "https://pawntale.org" + addresses[f"trailer-{t['lang']}.mp4"],
         "uploadDate": "2026-12-29T12:00:00+01:00",
         "duration": "PT59S",
-        "inLanguage": "en",
+        "inLanguage": t["lang"],
     }
     code = {"@type": "SoftwareSourceCode", "name": "Pawntale", "codeRepository": REPOSITORY, "programmingLanguage": "Rust", "license": game["license"], "targetProduct": {"@id": game["@id"]}}
     site = {"@type": "WebSite", "@id": "https://pawntale.org/#site", "name": "Pawntale", "url": "https://pawntale.org/", "inLanguage": ["en", "cs"], "publisher": {"@id": company["@id"]}}
@@ -198,7 +198,7 @@ def for_assistants(t: dict, known: dict) -> str:
 
 > {t["description"]}
 
-Version {known["version"]}, published on {known["date"]}. Free software under the GNU GPL, version 3 or later. Made by [HARDWARIO](https://www.hardwario.com/). In English and Czech. The [trailer](https://pawntale.org{addresses["trailer.mp4"]}) takes 59 seconds.
+Version {known["version"]}, published on {known["date"]}. Free software under the GNU GPL, version 3 or later. Made by [HARDWARIO](https://www.hardwario.com/). In English and Czech. The trailer takes 59 seconds, [in English](https://pawntale.org{addresses["trailer-en.mp4"]}) or [in Czech](https://pawntale.org{addresses["trailer-cs.mp4"]}).
 
 ## Ways to play
 
@@ -325,7 +325,7 @@ def fill(template: str, words: dict, raw: dict) -> str:
             return words[key[1:]]
         return html.escape(words[key])
 
-    template = template.replace("{@analysis-{lang}.webp}", addresses[f"analysis-{words['lang']}.webp"])
+    template = re.sub(r"(?<=\{@)([\w-]+)\{lang\}", lambda m: m[1] + words["lang"], template)
     template = re.sub(r"\{@([\w.-]+)\}", lambda m: addresses[m[1]], template)
     out = re.sub(r"\{([#*]?\w+)\}", value, template)
     if words["lang"] == "cs":  # No line ends with a single letter.

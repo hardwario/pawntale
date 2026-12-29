@@ -139,6 +139,9 @@ def main() -> None:
             facts = json.loads(page.locator('script[type="application/ld+json"]').text_content())["@graph"]
             one = {f"{name} is there once": page.locator(name).count() == 1 for name in ("h1", "title", "link[rel=canonical]", "meta[name=description]")}
             expect(len(facts) == 7 and all(one.values()), f"{path} tells search engines what it is")
+            small, large = page.eval_on_selector("#premiere", "(e) => [e.getAttribute('src'), e.dataset.large]")
+            lang = page.locator("html").get_attribute("lang")
+            expect(f"/trailer-small-{lang}" in small and f"/trailer-{lang}" in large, f"{path} has the trailer in its language")
             expect(all(i.get_attribute("alt") is not None for i in page.locator("img").all()), "every picture has a description")
             page.evaluate("document.fonts.ready")
             misfits = []
