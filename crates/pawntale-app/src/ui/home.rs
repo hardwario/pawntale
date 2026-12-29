@@ -5,7 +5,7 @@
 use bevy_egui::egui::{self, Frame, Margin, Panel, RichText, Ui};
 
 use super::{
-    Dialog, Screen, Shared, board_area,
+    Dialog, Screen, Shared, board_area, cover,
     keys::{self, Act},
     look::*,
     maker, sound,
@@ -17,6 +17,10 @@ pub fn draw(root: &mut Ui, s: &mut Shared, _icons: &Icons) {
     let window = root.max_rect().size();
     let wide = window.x >= 860.0;
     let width = if wide { (window.x * 0.46).clamp(420.0, 560.0) } else { window.x };
+    if !wide {
+        // There is no room for the board, and a tiny one would show at the edge.
+        cover(root);
+    }
     let frame = Frame::NONE.inner_margin(Margin::symmetric(if wide { 40 } else { EDGE }, 20));
     let column = Panel::left("home").exact_size(width).resizable(false).show_separator_line(false).frame(frame);
     column.show(root, |ui| {

@@ -1,8 +1,10 @@
 # Changes
 
-## Next version
+## 1.3.1
 
 - The window for inviting somebody now fits at every size. The choices for colour and captures ran over the right edge, and cut off the buttons for joining and inviting, too
+- In narrow windows, no tiny chessboard shows at the edge of the first screen any more
+- It plays together with versions 1.1.0 to 1.3.0
 
 ## 1.3.0
 
