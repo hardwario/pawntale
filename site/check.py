@@ -186,7 +186,7 @@ def main() -> None:
         expect(page.eval_on_selector("#premiere", "(e) => e.paused && !e.controls && e.networkState !== 2"), "the trailer waits and loads nothing")
         page.click("#begin")
         page.wait_for_function("() => document.querySelector('#premiere').currentTime > 0.5", timeout=8000)
-        expect(page.eval_on_selector("#premiere", "(e) => !e.muted && e.controls && Math.abs(e.duration - 59) < 0.1") and page.locator("#begin").is_hidden(), "the trailer plays with sound")
+        expect(page.eval_on_selector("#premiere", "(e) => !e.muted && e.controls && Math.abs(e.duration - 82) < 0.1") and page.locator("#begin").is_hidden(), "the trailer plays with sound")
         page.eval_on_selector("#premiere", "(e) => { e.currentTime = 40; }")
         page.wait_for_function("() => { const e = document.querySelector('#premiere'); return !e.seeking && e.currentTime > 40.2; }", timeout=8000)
         expect(True, "somebody can jump in it")

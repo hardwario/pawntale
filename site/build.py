@@ -170,8 +170,8 @@ def about(t: dict, known: dict) -> str:
         "description": t["trailer_picture"],
         "thumbnailUrl": "https://pawntale.org" + addresses["trailer.webp"],
         "contentUrl": "https://pawntale.org" + addresses[f"trailer-{t['lang']}.mp4"],
-        "uploadDate": "2026-12-29T12:00:00+01:00",
-        "duration": "PT59S",
+        "uploadDate": "2026-12-29T13:00:00+01:00",
+        "duration": "PT1M22S",
         "inLanguage": t["lang"],
     }
     code = {"@type": "SoftwareSourceCode", "name": "Pawntale", "codeRepository": REPOSITORY, "programmingLanguage": "Rust", "license": game["license"], "targetProduct": {"@id": game["@id"]}}
@@ -198,7 +198,7 @@ def for_assistants(t: dict, known: dict) -> str:
 
 > {t["description"]}
 
-Version {known["version"]}, published on {known["date"]}. Free software under the GNU GPL, version 3 or later. Made by [HARDWARIO](https://www.hardwario.com/). In English and Czech. The trailer takes 59 seconds, [in English](https://pawntale.org{addresses["trailer-en.mp4"]}) or [in Czech](https://pawntale.org{addresses["trailer-cs.mp4"]}).
+Version {known["version"]}, published on {known["date"]}. Free software under the GNU GPL, version 3 or later. Made by [HARDWARIO](https://www.hardwario.com/). In English and Czech. The trailer takes 82 seconds, [in English](https://pawntale.org{addresses["trailer-en.mp4"]}) or [in Czech](https://pawntale.org{addresses["trailer-cs.mp4"]}).
 
 ## Ways to play
 
