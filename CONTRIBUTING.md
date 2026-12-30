@@ -12,6 +12,16 @@ Signed-off-by: Your Name <you@example.org>
 
 `git commit --signoff` adds it for you. The name and address must be the same as those of the commit's author, and they stay public. GitHub offers private addresses if you do not want to show yours.
 
+## If an AI helped you
+
+That is fine, most of Pawntale was made that way. Please say so in the commit, with the name of the tool and the version of the model:
+
+```
+Assisted-by: Claude:claude-opus-5-6
+```
+
+An AI is a tool and not an author, so please do not name it in `Co-Authored-By`. It cannot sign off either: you do, and you answer for the whole change.
+
 ## Before you send a change
 
 ```

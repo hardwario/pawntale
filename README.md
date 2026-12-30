@@ -142,6 +142,14 @@ Pawntale is an open-source project of [HARDWARIO](https://www.hardwario.com/), a
 
 The characters are made from models by [Quaternius](https://quaternius.com) and [Kay Lousberg](https://kaylousberg.com), and the sounds from [recordings](assets/sounds/SOURCES.txt) of many people who gave them away. The opening names are by [Lichess](https://github.com/lichess-org/chess-openings), and the strongest opponent is [Stockfish](https://stockfishchess.org). Thank you!
 
+## How it was made
+
+With a lot of help from AI, and we would like you to know. A person at HARDWARIO had the idea, makes the decisions, plays the game and approves every release. [Claude](https://claude.com), an AI model by Anthropic, wrote nearly all of the code, the tests and the texts.
+
+- **What was asked for:** the [vision](docs/VISION.md) says what the game should be, and the [tracker](docs/TRACKER.md) lists every task and every decision.
+- **How it is checked:** every change is built and tested on Windows, macOS and Linux. [Scripts](tests/README.md) also use the game like a person would, and take pictures.
+- **How to see it in the history:** the line `Assisted-by` in a commit names the AI that helped, and a person signs off. Until 29 December 2026, the line was `Co-Authored-By`.
+
 ## Licence
 
 Copyright (C) 2026 HARDWARIO a.s.
