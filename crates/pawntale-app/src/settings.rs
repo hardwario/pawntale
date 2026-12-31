@@ -10,17 +10,17 @@ use serde::{Deserialize, Serialize};
 
 use crate::{place, texts::Language};
 
-/// How captures are shown.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize)]
+/// How captures are shown. In the file they still have the names that older versions understand.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Captures {
-    /// The piece just moves.
+    /// Plain chess: the piece just moves.
     Plain,
-    /// About two seconds, and the camera stays where it is.
+    /// Quick scenes: about two seconds, and the camera stays where it is.
+    #[serde(rename = "Short", alias = "Quick")]
+    Quick,
+    /// The whole story, as in a film. There is no blood in it, so it is for everybody (D-071).
     #[default]
-    Short,
-    /// The whole story from close by. Meant for the child profile.
-    Full,
-    /// Long, cruel and with blood. Nobody gets it without asking for it, and children do not get it at all (D-066).
+    #[serde(alias = "Full")]
     Cinema,
 }
 
@@ -55,13 +55,15 @@ pub struct Settings {
     /// The player's own name, and the one of whoever sits next to them.
     pub name: String,
     pub guest: String,
-    /// Phrases and emoji instead of free chat, long captures, always through a relay (D-027, D-038, D-044).
+    /// Phrases and emoji instead of free chat, always through a relay (D-027, D-038, D-044).
     pub child: bool,
     pub control: Option<TimeControl>,
     pub side: Side,
     pub level: u8,
     pub chess960: bool,
     pub captures: Captures,
+    /// The question about the captures has been answered. It comes when the app starts for the first time (D-072).
+    pub asked: bool,
     pub turn_board: bool,
     pub start_in_3d: bool,
     pub show_moves: bool,
@@ -70,6 +72,8 @@ pub struct Settings {
     /// Effects, and the background music. The volumes go from 0 to 1.
     pub sound: bool,
     pub sound_volume: f32,
+    /// The characters shout, groan and cheer.
+    pub voices: bool,
     pub music: bool,
     pub music_volume: f32,
     pub theme: BoardTheme,
@@ -102,14 +106,16 @@ impl Default for Settings {
             side: Side::Random,
             level: 1,
             chess960: false,
-            captures: Captures::Short,
-            turn_board: true,
+            captures: Captures::Cinema,
+            asked: false,
+            turn_board: false,
             start_in_3d: false,
             show_moves: true,
             coordinates: true,
             premoves: true,
             sound: true,
             sound_volume: 0.8,
+            voices: true,
             music: true,
             music_volume: 0.6,
             theme: BoardTheme::Night,
@@ -136,10 +142,22 @@ impl Settings {
     /// Settings that cannot be read are put aside, never overwritten.
     pub fn load() -> Self {
         let Ok(text) = fs::read_to_string(Self::file()) else { return Self::default() };
-        serde_json::from_str(&text).unwrap_or_else(|_| {
+        serde_json::from_str(&text).map(Self::renewed).unwrap_or_else(|_| {
             let _ = fs::rename(Self::file(), Self::file().with_extension("broken.json"));
             Self::default()
         })
+    }
+
+    /// Before version 1.4, short scenes and a board that turns were what everybody got without choosing it. The question
+    /// about the captures begins with what is offered now, and only plain captures were a choice for sure.
+    fn renewed(mut self) -> Self {
+        if !self.asked {
+            self.turn_board = false;
+            if self.captures == Captures::Quick {
+                self.captures = Captures::Cinema;
+            }
+        }
+        self
     }
 
     pub fn save(&self) {
@@ -152,17 +170,12 @@ impl Settings {
     /// Fast games show plain captures, whatever is set, because there is no time to watch (D-028).
     pub fn captures_for(&self, control: Option<TimeControl>) -> Captures {
         let fast = control.is_some_and(|c| c.expected() < Duration::from_secs(5 * 60));
-        if fast || self.calm { Captures::Plain } else { self.allowed(self.captures) }
+        if fast || self.calm { Captures::Plain } else { self.captures }
     }
 
-    /// Children never see the cinema, whatever is written in the file.
-    pub fn allowed(&self, captures: Captures) -> Captures {
-        if self.child { captures.min(Captures::Full) } else { captures }
-    }
-
-    /// The scenes of a replay are always long. They are in the cinema only if that is switched on.
-    pub fn replay(&self) -> Captures {
-        self.allowed(self.captures).max(Captures::Full)
+    /// How the scenes of a replay look. Whoever has chosen plain chess has none.
+    pub fn replay(&self) -> Option<Captures> {
+        (self.captures != Captures::Plain).then_some(self.captures)
     }
 }
 
@@ -173,7 +186,7 @@ mod tests {
     #[test]
     fn old_and_new_settings_files_can_be_read() {
         let s: Settings = serde_json::from_str(r#"{"name":"Ema","later":true}"#).unwrap();
-        assert_eq!((s.name.as_str(), s.turn_board), ("Ema", true));
+        assert_eq!((s.name.as_str(), s.turn_board), ("Ema", false));
         let mut all = Settings { child: true, control: Some(TimeControl::with_delay(3, 2)), ..Settings::default() };
         all.friends.push(Friend { id: "x".into(), name: "Jonas".into() });
         assert_eq!(serde_json::from_str::<Settings>(&serde_json::to_string(&all).unwrap()).unwrap(), all);
@@ -184,21 +197,31 @@ mod tests {
         let s = Settings::default();
         assert_eq!(s.captures_for(Some(TimeControl::minutes(3))), Captures::Plain);
         assert_eq!(s.captures_for(Some(TimeControl::with_increment(3, 2))), Captures::Plain);
-        assert_eq!(s.captures_for(Some(TimeControl::minutes(10))), Captures::Short);
-        assert_eq!(s.captures_for(None), Captures::Short);
+        assert_eq!(s.captures_for(Some(TimeControl::minutes(10))), Captures::Cinema);
+        assert_eq!(s.captures_for(None), Captures::Cinema);
+        let calm = Settings { calm: true, ..Settings::default() };
+        assert_eq!(calm.captures_for(None), Captures::Plain);
     }
 
     #[test]
-    fn nobody_sees_the_cinema_without_asking_for_it_and_children_never() {
-        let mut s = Settings::default();
-        assert_eq!((s.captures, s.replay()), (Captures::Short, Captures::Full));
-        s.captures = Captures::Cinema;
-        assert_eq!((s.captures_for(None), s.replay()), (Captures::Cinema, Captures::Cinema));
-        assert_eq!(s.captures_for(Some(TimeControl::minutes(3))), Captures::Plain);
-        // Even if somebody changes the file by hand.
-        s.child = true;
-        assert_eq!((s.captures_for(None), s.replay()), (Captures::Full, Captures::Full));
-        assert_eq!(s.allowed(Captures::Cinema), Captures::Full);
-        assert_eq!(s.allowed(Captures::Plain), Captures::Plain);
+    fn plain_chess_stays_plain_everywhere() {
+        let s = Settings { captures: Captures::Plain, ..Settings::default() };
+        assert_eq!((s.captures_for(None), s.replay()), (Captures::Plain, None));
+        let s = Settings { captures: Captures::Quick, child: true, ..Settings::default() };
+        assert_eq!((s.captures_for(None), s.replay()), (Captures::Quick, Some(Captures::Quick)));
+    }
+
+    #[test]
+    fn settings_of_older_versions_are_renewed_once() {
+        let read = |text: &str| serde_json::from_str::<Settings>(text).unwrap().renewed();
+        for (old, new) in [("Plain", Captures::Plain), ("Short", Captures::Cinema), ("Full", Captures::Cinema)] {
+            let s = read(&format!(r#"{{"captures":"{old}","turn_board":true}}"#));
+            assert_eq!((s.captures, s.turn_board, s.asked), (new, false, false), "{old}");
+        }
+        // What somebody has chosen since then stays, and an older version can still read it.
+        let own = Settings { captures: Captures::Quick, turn_board: true, asked: true, ..Settings::default() };
+        let text = serde_json::to_string(&own).unwrap();
+        assert!(text.contains(r#""captures":"Short""#));
+        assert_eq!(read(&text), own);
     }
 }

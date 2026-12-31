@@ -5,7 +5,7 @@
 use bevy::prelude::Color;
 use bevy_egui::egui::{self, Color32, Frame, Margin, Sense, Slider, Stroke, Ui, vec2};
 
-use super::{Dialog, Shared, cover, look::*, maker, sound, top_bar};
+use super::{Screen, Shared, cover, keys::Act, look::*, maker, sound, top_bar};
 use crate::{
     board::sample,
     files::Ask,
@@ -44,15 +44,21 @@ pub fn draw(root: &mut Ui, s: &mut Shared) {
 fn left(ui: &mut Ui, s: &mut Shared) {
     let t = s.t();
     section(ui, |ui| {
+        ui.label(strong(t.set_captures));
+        captures(ui, s, None);
+        ui.label(small(t.set_captures_more));
+        if s.hit(ui.button(t.show_preview), Act::Look) {
+            s.go(Screen::Scenes);
+        }
+    });
+    section(ui, |ui| {
         ui.label(strong(t.set_players));
         ui.label(small(t.your_name));
         let width = ui.available_width();
         field(ui, &mut s.settings.name, t.your_name, width);
         ui.label(small(t.set_guest));
         field(ui, &mut s.settings.guest, t.set_guest, width);
-        if toggle(ui, &mut s.settings.child, t.set_child).changed() {
-            s.settings.captures = if s.settings.child { Captures::Full } else { Captures::Short };
-        }
+        toggle(ui, &mut s.settings.child, t.set_child);
         ui.label(small(t.set_child_more));
     });
     section(ui, |ui| {
@@ -76,35 +82,20 @@ fn left(ui: &mut Ui, s: &mut Shared) {
                 }
             }
         });
-        ui.label(text(t.set_captures));
-        captures(ui, s, None);
-        ui.label(small(t.set_captures_more));
-        if !s.settings.child {
-            ui.label(small(t.set_cinema_more));
-        }
     });
 }
 
-/// How captures are shown. The cinema first asks whether everybody is old enough, and children do not even see its name.
+/// How captures are shown.
 pub fn captures(ui: &mut Ui, s: &mut Shared, label: Option<&str>) {
     let t = s.t();
-    let all = [
-        (Captures::Plain, t.cap_plain),
-        (Captures::Short, t.cap_short),
-        (Captures::Full, t.cap_full),
-        (Captures::Cinema, t.cap_cinema),
-    ];
-    let all = if s.settings.child { &all[..3] } else { &all };
-    let now = s.settings.allowed(s.settings.captures);
-    let shown: Vec<_> = all.iter().map(|&(c, name)| (name, now == c)).collect();
+    let all = [(Captures::Plain, t.cap_plain), (Captures::Quick, t.cap_quick), (Captures::Cinema, t.cap_cinema)];
+    let shown = all.map(|(c, name)| (name, s.settings.captures == c));
     let hit = match label {
         Some(label) => labelled_choice(ui, label, &shown),
         None => choice(ui, &shown),
     };
-    match hit.map(|i| all[i].0) {
-        Some(Captures::Cinema) if now != Captures::Cinema => s.nav.dialog = Some(Dialog::Cinema),
-        Some(c) => s.settings.captures = c,
-        None => {}
+    if let Some(i) = hit {
+        s.settings.captures = all[i].0;
     }
 }
 

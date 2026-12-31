@@ -11,6 +11,8 @@ PAWNTALE_ENGINE=/path/to/stockfish tools/check-ui.sh engine/computer engine/anal
 
 Copies under test find only each other on the network, never people who are playing.
 
+At its first start, the game asks how captures should look. In all scripts but `ui/first-start`, somebody has already answered: `check-ui.sh` writes `"asked":true` into the settings.
+
 The pictures and a log for each script go to `target/ui/<language>`. If a script fails, `failed.png` shows the screen at that moment.
 
 | Folder | Contents |
@@ -38,7 +40,7 @@ One command per line. `#` starts a comment. Text with spaces goes in quotation m
 | `focus "Home"` | Presses the tab key until this has the keyboard |
 | `press "Home"` | A click as screen readers do it, without a pointer |
 | `moves e4 e5 Nf3` | Plays moves at once, to get to a position quickly |
-| `set captures Full` | Changes a setting, with the names from `settings.json` |
+| `set captures Cinema` | Changes a setting, with the names from `settings.json` |
 | `answer /path/file` | What the next file dialog returns |
 | `drop path/file` | Drops a file on the window |
 | `real-time` | From now on, time runs as it does for people. Needed for engines and networks |
@@ -47,7 +49,7 @@ One command per line. `#` starts a comment. Text with spaces goes in quotation m
 | `until-moves 4 20`, `until-at 7 20` | Waits until the game has 4 half-moves, or until the board shows the position after the seventh |
 | `freeze 15` | The whole program stands still for 15 seconds, as if the computer had fallen asleep. Not on Windows |
 | `actors` | Waits until the characters are loaded |
-| `fate Storm` | The next victims in the cinema end like this: Pierce, Sever, Behead, Storm, Freeze or Hell |
+| `fate Storm` | The next victims in the cinema end like this: Throw, Hollow, Stone, Storm, Freeze, Whirl or Abyss |
 | `save-invitation file`, `paste-file file` | How two copies pass on an invitation |
 | `expect "text"`, `expect-not "text"` | This must be on the screen, or must not |
 | `expect-moves e4 e5`, `expect-at 0` | The game must have exactly these moves, or the board must show this position |

@@ -57,12 +57,11 @@ def pair_script(name: str, folder: pathlib.Path) -> str:
     game.write_text(f'[Event "Film"]\n[SetUp "1"]\n[FEN "{position(attacker, victim)}"]\n[Result "*"]\n\n1. {move} *\n')
     # The film ends when the pieces stand still again.
     return f"""size 1280 720
-set turn_board false
 wait 10
 drop {game}
 wait 10
 actors
-click "Dramatic"
+click "Scenes"
 settle
 bare 40 10 1200 700
 wait 10
@@ -80,7 +79,7 @@ def film(name: str) -> str:
     folder = WORK / name
     shutil.rmtree(folder, ignore_errors=True)
     (folder / "data").mkdir(parents=True)
-    (folder / "data/settings.json").write_text('{"language":"English"}')
+    (folder / "data/settings.json").write_text('{"language":"English","asked":true}')
     script = folder / "script.txt"
     own = ROOT / f"site/films/{name}.txt"
     script.write_text(own.read_text() if own.exists() else pair_script(name, folder))
@@ -120,7 +119,7 @@ def encode(name: str, folder: pathlib.Path, pictures: int) -> None:
     h264 = ["-c:v", "libx264", "-preset", "veryslow", "-crf", "25", "-movflags", "+faststart", "-an"]
     subprocess.run([*source, "-vf", convert, *colours, *h264, MEDIA / f"{name}.mp4"], check=True)
     # The picture that stands there until the film runs. For the first film, a moment of the fight.
-    moment = {"hero": 78, "hero-tall": 78, "cinema-storm": 50, "cinema-ice": 82, "cinema-hell": 72}.get(name, 1)
+    moment = {"hero": 120, "hero-tall": 120, "cinema-storm": 78, "cinema-ice": 88, "cinema-abyss": 78, "cinema-stone": 88, "cinema-whirl": 66, "cinema-star": 66}.get(name, 1)
     still = folder / f"film-{moment:04d}.png"
     middle = ["-gravity", "center", "-crop", f"1600x1600-{2 * left}+0", "+repage"] if cinema else []
     subprocess.run(["magick", still, *middle, "-resize", size.replace(":", "x"), folder / "still.png"], check=True)

@@ -1,7 +1,6 @@
 # The film at the top of the README: the end of Paul Morphy's most famous game (1858).
 size 1280 720
-set turn_board false
-set captures Full
+set captures Cinema
 wait 20
 click @next_to_me
 wait 5

@@ -1,5 +1,17 @@
 # Changes
 
+## 1.4.0
+
+- **No blood any more.** Some people found the cinema of the last versions wrong for young players, and they were right. Everything cruel is gone, for adults as well
+- **New endings.** Seven of them: somebody is thrown so far that only a star is left, loses all the armour at once, turns to stone and crumbles, or is carried off by a whirlwind. Lightning, ice and the hand from below stay, without wounds
+- **The game asks what you like.** At the first start you choose between *plain chess*, *quick scenes* and *cinema mode*, and a preview next to it shows what each one means. You can change it later in the settings, with the same preview. Whoever chooses plain chess never sees a character
+- **The characters have voices.** A short "hup" before a blow, and a surprised "oh" from the one who loses. They are quiet, nobody screams, and a switch turns them off
+- Cinema mode is now the first choice for everybody, also in the child profile. If you had set the short scenes, please choose them again: this version asks once
+- The board does not turn after each move any more when two people share a computer. If you like it, switch it on again in the settings
+- The choices in the settings also fit into narrow windows in one line
+- Updates for two libraries that the Linux version uses to talk to the system (RUSTSEC-2026-0740 and RUSTSEC-2026-0741)
+- It plays together with versions 1.1.0 to 1.3.1
+
 ## 1.3.1
 
 - The window for inviting somebody now fits at every size. The choices for colour and captures ran over the right edge, and cut off the buttons for joining and inviting, too

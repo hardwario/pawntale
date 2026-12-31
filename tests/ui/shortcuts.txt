@@ -1,6 +1,5 @@
 # The window with all shortcuts, the first screen and the position editor, without a mouse.
 size 1280 800
-set turn_board false
 set control null
 wait 20
 key ?

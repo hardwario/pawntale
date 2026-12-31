@@ -1,7 +1,6 @@
-# Nobody loses time to a scene (D-057). Without the turning board, only the scene holds the clock.
+# Nobody loses time to a scene (D-057). The board does not turn, so only the scene holds the clock.
 size 1280 800
-set turn_board false
-set captures Full
+set captures Cinema
 set control {"base":{"secs":600,"nanos":0},"bonus":"None"}
 wait 20
 click @next_to_me

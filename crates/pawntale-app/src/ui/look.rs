@@ -295,12 +295,13 @@ pub fn section<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 /// Two or more choices next to each other, one of them lit.
 pub fn choice(ui: &mut Ui, options: &[(&str, bool)]) -> Option<usize> {
+    let (font, padding, _) = fit(ui, options, ui.available_size_before_wrap().x);
     let mut hit = None;
     Frame::NONE.fill(BG).corner_radius(12).inner_margin(4).show(ui, |ui| {
         ui.spacing_mut().interact_size.y = 36.0;
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            ui.spacing_mut().button_padding = vec2(14.0, 4.0);
+            ui.spacing_mut().button_padding = vec2(padding, 4.0);
             // Inside a row that grows from the right, the last choice has to be added first.
             let mut order: Vec<usize> = (0..options.len()).collect();
             if ui.layout().prefer_right_to_left() {
@@ -308,7 +309,7 @@ pub fn choice(ui: &mut Ui, options: &[(&str, bool)]) -> Option<usize> {
             }
             for i in order {
                 let (label, on) = options[i];
-                let text = RichText::new(label).font(bold(15.0)).color(if on { BG } else { TEXT });
+                let text = RichText::new(label).font(font.clone()).color(if on { BG } else { TEXT });
                 let (fill, under) = if on { (GOLD, GOLD) } else { (BG, RAISED) };
                 let r = coloured(ui, Button::new(text).min_size(vec2(44.0, 36.0)), fill, under);
                 r.widget_info(|| WidgetInfo::selected(WidgetType::RadioButton, true, on, label));
@@ -324,6 +325,19 @@ pub fn choice(ui: &mut Ui, options: &[(&str, bool)]) -> Option<usize> {
 /// How wide a text is in one line.
 fn wide(ui: &Ui, text: &str, font: FontId) -> f32 {
     ui.painter().layout_no_wrap(text.to_owned(), font, TEXT).size().x
+}
+
+/// The font of several choices next to each other, the space around their names, and how wide all of them are.
+/// In a narrow window they move closer together.
+fn fit(ui: &Ui, options: &[(&str, bool)], room: f32) -> (FontId, f32, f32) {
+    let with = |(size, padding): (f32, f32)| {
+        let font = bold(size);
+        let one = |name: &str| (wide(ui, name, font.clone()) + 2.0 * padding).max(44.0) + 4.0;
+        let all = options.iter().map(|(name, _)| one(name)).sum::<f32>() + 4.0;
+        (font, padding, all)
+    };
+    let sizes = [(15.0, 14.0), (15.0, 9.0), (14.0, 6.0), (13.0, 4.0)];
+    sizes.into_iter().map(with).find(|(.., all)| *all <= room).unwrap_or_else(|| with((13.0, 4.0)))
 }
 
 /// Begins a group in a row that wraps: after a small gap, or on the next line when it is wider than the rest of this
@@ -343,9 +357,13 @@ fn begin_group(ui: &mut Ui, width: f32) {
 
 /// A group in a row that wraps: a small label and the choices it belongs to.
 pub fn labelled_choice(ui: &mut Ui, label: &str, options: &[(&str, bool)]) -> Option<usize> {
-    let buttons: f32 = options.iter().map(|(name, _)| (wide(ui, name, bold(15.0)) + 28.0).max(44.0) + 4.0).sum();
-    begin_group(ui, wide(ui, label, plain(14.0)) + ui.spacing().item_spacing.x + buttons + 4.0);
+    let (row, name) = (ui.max_rect().width(), wide(ui, label, plain(14.0)) + ui.spacing().item_spacing.x);
+    let (.., buttons) = fit(ui, options, row);
+    begin_group(ui, name + buttons);
     ui.label(small(label));
+    if name + buttons > row {
+        ui.end_row();
+    }
     choice(ui, options)
 }
 
@@ -453,6 +471,35 @@ pub fn card(ui: &mut Ui, title: &str, more: &str, first: bool) -> Response {
     p.text(pos2(r.min.x + 22.0, r.center().y - 13.0), Align2::LEFT_CENTER, title, bold(20.0), main);
     p.text(pos2(r.min.x + 22.0, r.center().y + 14.0), Align2::LEFT_CENTER, more, plain(15.0), sub);
     focus_ring(ui, &hit, r, 16.0);
+    if hit.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    hit
+}
+
+/// One of several possibilities, with a line or two that explain it. Its height follows the text.
+pub fn option(ui: &mut Ui, name: &str, more: &str, on: bool) -> Response {
+    const LEFT: f32 = 50.0;
+    let width = ui.available_width();
+    let lay = |ui: &Ui, text: &str, font, color| ui.painter().layout(text.to_owned(), font, color, width - LEFT - 16.0);
+    let (head, body) = (lay(ui, name, bold(18.0), TEXT), lay(ui, more, plain(15.0), MUTED));
+    let lines = if more.is_empty() { 0.0 } else { body.size().y };
+    let (r, hit) = ui.allocate_exact_size(vec2(width, head.size().y + lines + 24.0), Sense::click());
+    let all = if more.is_empty() { name.to_owned() } else { format!("{name}. {more}") };
+    hit.widget_info(|| WidgetInfo::selected(WidgetType::RadioButton, true, on, all.as_str()));
+    let fill = if hit.hovered() { RAISED } else { PANEL };
+    let line = if on { Stroke::new(2.5, GOLD) } else { Stroke::new(1.0, LINE) };
+    let p = ui.painter();
+    p.rect(r, 14.0, fill, line, egui::StrokeKind::Inside);
+    let knob = pos2(r.min.x + 26.0, r.min.y + 12.0 + head.size().y * 0.5);
+    p.circle_stroke(knob, 9.0, Stroke::new(2.0, if on { GOLD } else { MUTED }));
+    if on {
+        p.circle_filled(knob, 4.5, GOLD);
+    }
+    let below = r.min.y + 12.0 + head.size().y;
+    p.galley(pos2(r.min.x + LEFT, r.min.y + 12.0), head, TEXT);
+    p.galley(pos2(r.min.x + LEFT, below), body, MUTED);
+    focus_ring(ui, &hit, r, 14.0);
     if hit.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
@@ -571,7 +618,7 @@ mod tests {
                             t.change,
                         );
                         labelled_choice(ui, t.your_colour, &[(t.white, true), (t.random, false), (t.black, false)]);
-                        let all = [t.cap_plain, t.cap_short, t.cap_full, t.cap_cinema].map(|name| (name, false));
+                        let all = [t.cap_plain, t.cap_quick, t.cap_cinema].map(|name| (name, false));
                         labelled_choice(ui, t.captures, &all);
                         right = ui.min_rect().right();
                     });

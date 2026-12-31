@@ -1,8 +1,7 @@
 # The picture that others see when somebody shares a link to the project: a knight takes the queen. The words are at the
 # left, see tools/social-preview.py.
 size 1280 800
-set turn_board false
-set captures Full
+set captures Cinema
 wait 20
 click @next_to_me
 wait 5

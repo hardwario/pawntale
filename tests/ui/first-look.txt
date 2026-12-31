@@ -1,5 +1,6 @@
 # The first screens, and a short game between two people at one computer.
 size 1280 800
+set turn_board true
 wait 20
 shot home
 expect @made_by

@@ -1,6 +1,5 @@
-# The cinema without blood: lightning strikes the knight in its iron helmet.
+# The cinema: lightning strikes the knight in its iron helmet.
 size 1280 800
-set turn_board false
 set captures Cinema
 fate Storm
 wait 20

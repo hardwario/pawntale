@@ -52,20 +52,17 @@ pub enum Sprite {
     /// The way of a weapon through the air. The edge is at the top.
     Blade,
     Flame,
-    /// A drop of blood in the air, and what it leaves on the board. Only the cinema has any (D-066).
-    Drop,
-    Splat,
     /// The ground has broken open.
     Pit,
     Flake,
 }
 
-const SPRITES: [Sprite; 16] = {
+const SPRITES: [Sprite; 14] = {
     use Sprite::*;
-    [Glow, Puff, Ring, Glint, Streak, Circle, Burst, Paper, Chip, Beam, Blade, Flame, Drop, Splat, Pit, Flake]
+    [Glow, Puff, Ring, Glint, Streak, Circle, Burst, Paper, Chip, Beam, Blade, Flame, Pit, Flake]
 };
-/// The pictures are in a square of 5 x 5.
-const GRID: usize = 5;
+/// The pictures are in a square of 4 x 4.
+const GRID: usize = 4;
 const CELL: usize = 128;
 
 /// How something moves.
@@ -135,13 +132,12 @@ impl Default for Bit {
 impl Bit {
     /// Lies on the board until the end of the scene.
     fn stain(&self) -> bool {
-        matches!(self.sprite, Sprite::Drop | Sprite::Splat | Sprite::Pit)
+        self.sprite == Sprite::Pit
     }
 
     fn step(&mut self, dt: f32) {
         self.age += dt;
         let k = (self.age / self.life).clamp(0.0, 1.0);
-        let mut landed = false;
         match &mut self.way {
             Way::Fly { speed, drag, fall } => {
                 *speed *= (-*drag * dt).exp();
@@ -149,7 +145,6 @@ impl Bit {
                 self.at += *speed * dt;
                 // Whatever falls lies still on the board.
                 if *fall > 0.0 && self.at.y < 0.03 && speed.y < 0.0 {
-                    landed = self.sprite == Sprite::Drop;
                     self.at.y = 0.03;
                     *speed = vec3(speed.x * 0.4, -speed.y * 0.3, speed.z * 0.4);
                 }
@@ -168,22 +163,6 @@ impl Bit {
                 self.at.y = self.at.y.max(0.02);
             }
         }
-        if landed {
-            let turn = (self.at.x * 37.0 + self.at.z * 53.0).rem_euclid(TAU);
-            // Small drops stay round.
-            let large = self.size.0 > 0.017;
-            *self = Self {
-                sprite: if large { Sprite::Splat } else { Sprite::Drop },
-                at: self.at.with_y(0.017),
-                way: Way::Fly { speed: Vec3::ZERO, drag: 0.0, fall: 0.0 },
-                lay: Lay::Flat(turn, 0.0),
-                life: STAINED,
-                size: (self.size.0 * 1.3, self.size.0 * if large { 3.6 } else { 1.8 }),
-                fade: (0.0, 0.9),
-                age: 0.0,
-                ..*self
-            };
-        }
     }
 
     /// The colour now, ready for blending: the last number says how much of the background it covers.
@@ -196,7 +175,7 @@ impl Bit {
     }
 }
 
-/// Longer than any scene, because blood does not dry in the middle of one.
+/// Longer than any scene. What lies on the board stays there until its end.
 pub const STAINED: f32 = 12.0;
 
 /// The way of a weapon through the air.
@@ -228,7 +207,7 @@ pub struct Sparks {
     rehearsals: u8,
     /// How much slower than usual the time passes: 0 is as always, 1 stands still.
     pub slow: f32,
-    /// How far the stains on the board are gone, from 0 to 1.
+    /// How far the traces on the board are gone, from 0 to 1.
     pub dry: f32,
 }
 
@@ -551,23 +530,6 @@ fn picture(sprite: Sprite) -> Vec<u8> {
                 let inside = (1.0 - smooth(0.1 * wide, wide, x.abs())) * smooth(-0.1, 0.22, torn);
                 (inside * smooth(0.03, 0.25, k) * (1.0 - smooth(0.8, 0.95, k)), 0.6 + 0.4 * inside)
             }
-            Sprite::Drop => {
-                let light = (-(p.distance(vec2(-0.25, -0.3)) / 0.2).powi(2)).exp();
-                (1.0 - smooth(0.62, 0.9, r), 0.62 - 0.2 * p.y + light)
-            }
-            Sprite::Splat => {
-                // One large spot, smaller ones that grow out of it, and some that landed next to it.
-                let spot = |c: Vec2, r: f32| r - p.distance(c);
-                let arm = |i: usize| {
-                    let a = Vec2::from_angle(i as f32 / 9.0 * TAU + 0.5 * dice(i, 60));
-                    let far = 0.44 + 0.16 * dice(i, 61);
-                    spot(a * far, 0.1 + 0.13 * dice(i, 62)).max(spot(a * (far + 0.24), 0.03 + 0.05 * dice(i, 63)))
-                };
-                let deep = (0..9).map(arm).fold(spot(Vec2::ZERO, 0.5), |a, b| -pieces::join(-a, -b, 0.12));
-                // The edge is thin and lighter, and on one side the wet edge shines.
-                let shine = smooth(0.0, 0.05, deep) * (1.0 - smooth(0.05, 0.12, deep)) * (-p.x - p.y).clamp(0.0, 1.0);
-                (smooth(-0.015, 0.02, deep) * (1.0 - smooth(0.88, 0.96, r)), 0.6 + 0.55 * shine)
-            }
             Sprite::Pit => {
                 let a = p.y.atan2(p.x);
                 let edge = 0.7 + 0.05 * (a * 5.0 + 1.0).sin() + 0.045 * (a * 9.0).sin() + 0.03 * (a * 17.0 + 2.0).sin();
@@ -633,6 +595,10 @@ fn woven(bits: &[Bit], trail: Option<&Trail>, camera: &GlobalTransform, dry: f32
                 let speed = match b.way {
                     Way::Fly { speed, .. } => speed,
                     Way::Reach { from, to, .. } => to - from,
+                    Way::Orbit { phase, speed, .. } => {
+                        let (s, c) = (phase + speed * b.age).sin_cos();
+                        vec3(-s, 0.12, c) * speed
+                    }
                     _ => right,
                 };
                 let x = speed.normalize_or(right);

@@ -4,7 +4,7 @@ The page at [pawntale.org](https://pawntale.org), in English and Czech. It recog
 
 ```
 cargo build -p pawntale-app
-site/films.py                                    # 36 films, only those that are missing
+site/films.py                                    # 39 films, only those that are missing
 PAWNTALE_ENGINE=<path to Stockfish> site/extras.sh   # music, analysis, end of a game
 site/build.py                                    # puts everything into target/site/out
 site/check.py                                    # tests it in Chrome; also: webkit, firefox

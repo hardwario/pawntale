@@ -1,6 +1,5 @@
 # A whole game without a mouse.
 size 1280 800
-set turn_board false
 set control null
 wait 20
 key 1

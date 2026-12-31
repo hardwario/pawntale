@@ -68,6 +68,9 @@ pub fn switches(ui: &mut Ui, s: &mut Shared) {
         }
         ui.add_space(6.0);
     }
+    if s.settings.sound {
+        toggle(ui, &mut s.settings.voices, t.set_voices);
+    }
 }
 
 pub fn window(ui: &mut Ui, s: &mut Shared) {

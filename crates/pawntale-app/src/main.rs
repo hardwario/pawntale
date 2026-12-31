@@ -21,6 +21,7 @@ mod opened;
 mod opening;
 mod pieces;
 mod place;
+mod preview;
 mod settings;
 mod sound;
 mod stage;
@@ -56,6 +57,7 @@ use drama::Theatre;
 use files::Files;
 use helper::Helper;
 use link::Link;
+use preview::Preview;
 use settings::Settings;
 use sound::Sounds;
 use table::{Purpose, Table};
@@ -143,6 +145,7 @@ fn main() -> AppExit {
         .init_resource::<Waker>()
         .init_resource::<Helper>()
         .init_resource::<Link>()
+        .init_resource::<Preview>()
         .add_systems(Startup, (cameras, begin))
         .add_systems(
             Update,
@@ -151,6 +154,7 @@ fn main() -> AppExit {
                 link::connect,
                 helper::help,
                 ui::advance,
+                preview::play,
                 board::sync,
                 board::curtain,
                 drama::act,
@@ -259,6 +263,8 @@ fn begin(
         (view.tilt, view.tilt_to) = (1.0, 1.0);
     }
     match &*first {
+        // The first question of the game. Whoever comes with a file or an invitation gets it the next time.
+        First::Nothing if !settings.asked => nav.screen = ui::Screen::Scenes,
         First::Nothing => {}
         First::File(path) => {
             files.open(path.clone());
@@ -301,7 +307,8 @@ fn follow_settings(
     let here = window.single().is_ok_and(|w| w.focused);
     let music = if settings.music && here { settings.music_volume } else { 0.0 };
     let music = if theatre.playing() { music * 0.6 } else { music };
-    sounds.bypass_change_detection().set(if settings.sound { settings.sound_volume } else { 0.0 }, music);
+    let effects = if settings.sound { settings.sound_volume } else { 0.0 };
+    sounds.bypass_change_detection().set(effects, settings.voices, music);
     let Some(last) = saved.as_mut() else {
         *saved = Some(settings.clone());
         return;
@@ -323,6 +330,7 @@ fn clock(
     view: Res<View>,
     link: Res<Link>,
     theatre: Res<Theatre>,
+    preview: Res<Preview>,
     mut table: ResMut<Table>,
     mut watching: Local<Option<Duration>>,
 ) {
@@ -332,7 +340,7 @@ fn clock(
     let (now, table) = (time.elapsed(), table.bypass_change_detection());
     let still = view.changing_sides || link.interrupted;
     // The time begins after the scene of the last move (D-057). Whoever watches one again later does so in their own time.
-    if theatre.busy() && !table.clock.begun() && table.at == table.game.last() {
+    if theatre.busy() && preview.table().is_none() && !table.clock.begun() && table.at == table.game.last() {
         // A window that shows nothing would hold the scene, but not the clock.
         let end = *watching.get_or_insert(now) + pawntale_net::LONGEST_SCENE;
         if now < end {
@@ -411,6 +419,7 @@ mod tests {
             .init_resource::<View>()
             .init_resource::<Link>()
             .init_resource::<Theatre>()
+            .init_resource::<Preview>()
             .init_resource::<Table>()
             .add_systems(Update, clock);
         let wait = |app: &mut App, seconds: u64, scene: bool| {

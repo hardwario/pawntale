@@ -14,6 +14,7 @@ mod library;
 pub mod look;
 pub mod maker;
 mod moves;
+mod scenes;
 mod settings;
 mod sound;
 mod study;
@@ -57,6 +58,8 @@ pub enum Screen {
     Library,
     Editor,
     Settings,
+    /// How captures should look, with a preview. The first question when somebody starts the game for the first time.
+    Scenes,
     /// Finding somebody at another computer.
     Invite,
 }
@@ -79,8 +82,6 @@ pub enum Dialog {
     Terms,
     /// Never hearing from the other player again.
     Block,
-    /// The warning before the cinema is switched on.
-    Cinema,
     /// All shortcuts of the keyboard.
     Keys,
     /// Music and sound effects.
@@ -110,6 +111,8 @@ pub struct Nav {
     focused: bool,
     /// The dialog in the last picture.
     shown: Option<Dialog>,
+    /// Goes up when somebody wants to see the preview of the scenes from the beginning.
+    pub shown_again: u32,
 }
 
 impl Nav {
@@ -316,6 +319,7 @@ pub fn draw(
         Screen::Library => library::draw(&mut root, &mut s),
         Screen::Editor => editor::draw(&mut root, &mut s, icons, &sight),
         Screen::Settings => settings::draw(&mut root, &mut s),
+        Screen::Scenes => scenes::draw(&mut root, &mut s),
         Screen::Invite => invite::draw(&mut root, &mut s),
     }
     dialogs::draw(&ctx, &mut s, icons);

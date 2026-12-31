@@ -26,7 +26,10 @@ run() {
     local name=$1 folder=$out/$1 start=$SECONDS code=0
     rm -rf "$folder"
     mkdir -p "$folder/data"
-    echo "{\"language\":\"$language\"}" >"$folder/data/settings.json"
+    # Everybody but the script for it has answered the first question.
+    local asked=true
+    [ "$name" != ui/first-start ] || asked=false
+    echo "{\"language\":\"$language\",\"asked\":$asked}" >"$folder/data/settings.json"
     PAWNTALE_DATA=$folder/data "$PAWNTALE_BIN" --stage "tests/$name.txt" "$folder" >"$folder/log.txt" 2>&1 &
     local app=$!
     # A script that hangs must not stop the others.

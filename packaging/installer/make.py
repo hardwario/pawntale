@@ -55,6 +55,7 @@ def scene():
     if WORK.exists():
         shutil.rmtree(WORK)
     (WORK / "data").mkdir(parents=True)
+    (WORK / "data/settings.json").write_text('{"asked":true}')
     env = os.environ | {"PAWNTALE_DATA": str(WORK / "data"), "PAWNTALE_ASSETS": str(ROOT / "assets"), "RUST_LOG": "error"}
     subprocess.run([ROOT / "target/debug/pawntale", "--stage", HERE / "picture.stage", WORK], check=True, env=env, stdout=subprocess.DEVNULL)
     return Image.open(WORK / "picture.png").convert("RGB")

@@ -186,7 +186,7 @@ fn places(s: &Shared) -> Vec<Place> {
         Screen::Game if s.table.purpose == Purpose::Study => vec![Place::Study, Place::Board],
         Screen::Game => vec![Place::Play, Place::Board],
         Screen::Editor => vec![Place::Editor, Place::Board],
-        Screen::Library | Screen::Settings | Screen::Invite => vec![],
+        Screen::Library | Screen::Settings | Screen::Scenes | Screen::Invite => vec![],
     };
     all.push(Place::Everywhere);
     all

@@ -1,0 +1,21 @@
+# The cinema: a whirlwind carries the bishop away.
+size 1280 800
+set captures Cinema
+fate Whirl
+wait 20
+click @next_to_me
+wait 5
+click "3D"
+settle
+actors
+moves d4 d5 Qd3 Bf5 h3 a6
+settle
+bare 0 0 1280 800
+wait 20
+film film
+wait 6
+moves Qxf5
+until @skip 5
+until-gone @skip 20
+wait 20
+cut

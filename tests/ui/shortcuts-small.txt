@@ -1,6 +1,5 @@
 # Shortcuts without single letters, pages that follow the tab key, and the smallest window.
 size 1280 800
-set turn_board false
 set control null
 wait 20
 set letter_keys false

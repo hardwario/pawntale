@@ -1,0 +1,35 @@
+# The first question of the game, with its preview. It begins without the answer in the settings.
+size 1280 800
+wait 70
+expect @scenes_question
+expect @scenes_later
+shot cinema
+click @cap_quick
+wait 50
+shot quick
+click @cap_plain
+wait 40
+shot plain
+size 390 780
+wait 20
+shot narrow
+size 1280 800
+click @cap_cinema
+wait 20
+click @start_playing
+wait 5
+expect-not @scenes_question
+shot home
+click @next_to_me
+wait 5
+expect @to_move_white
+expect-board
+expect-clicks
+moves e4 d5
+settle
+# With the answer comes the film, also over the flat board.
+square e4 d5
+until @skip 5
+until-gone @skip 20
+settle
+expect-board

@@ -1,7 +1,6 @@
 # The end of Paul Morphy's most famous game, with room for the text at the left.
 size 1920 1080
-set turn_board false
-set captures Full
+set captures Cinema
 wait 20
 click @next_to_me
 wait 5

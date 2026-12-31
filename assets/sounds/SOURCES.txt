@@ -19,12 +19,16 @@ From the USC Cinema and the Sunset Editorial collections, https://archive.org/de
     G26-12a-Wood Splinters
   GOLD_TAPE_43_Seismic_Effects
     G43-02-Thunderous Rockslide
+    G43-03-Light Rockslide
+    G43-05-Small Rockslide
   Red_Library_Crashes
     R28-11-Glass Windows Break
     R28-12-Glass Windows Break
   Red_Library_Fire
     R09-54-Clear Crackling Flames
   Red_Library_Foley_Props_4
+    R04-38-Crackling and Crunching
+    R26-22-Hitting Objects on Stone Wall with Breakage
     R27-05-Foley Hits - Leather Wood Metal
     R27-09-Sticks or Bones Break
   Red_Library_Impacts
@@ -36,6 +40,8 @@ From the USC Cinema and the Sunset Editorial collections, https://archive.org/de
     R27-03-Large Sword Rings
     R27-06-Draw Sword from Sheath
     R27-07-Sword Plunges and Retracts
+  SSE_Library_BELLS
+    BELLHand Glass bell medium size
   SSE_Library_DESIGNED
     DSGNRmbl Low and ominous sound gathering storm Paramount
   SSE_Library_ELECTRICITY
@@ -64,6 +70,9 @@ From the USC Cinema and the Sunset Editorial collections, https://archive.org/de
     WEAPSwrd Sword fight
   SSE_Library_WEATHER
     THUN Thunder claps Universal s Castle Thunder
+  SSE_Library_WIND
+    WIND Jim Cooks wind bluster prairie wind
+    WINDDsgn Tornado wind canvas wind machine
   SSE_Library_WOOD
     WOODImpt Battering ram bangs against heavy door
 
@@ -72,7 +81,6 @@ People on Freesound
 The page of each recording is https://freesound.org/s/<number>/. We took them from the collection FSD50K.
   13FPanska_Cerny_Jan      378917  Coin.wav
   1histori                 401609  Air Explosion.wav
-  Adam_N                   148972  Squelch_4.wav
   Alexbuk                  392055  METAL SFX & FOLEY, Long light Screeching metal scrapes on stone.wav
   Anthousai                406273  hit - wooden 01.wav
   Anthousai                406272  hit - wooden 02.wav
@@ -90,7 +98,8 @@ The page of each recording is https://freesound.org/s/<number>/. We took them fr
   deleted_user_6479820     395418  Multiple Swish
   deleted_user_6479820     395266  Sword Movement Single 1
   deleted_user_6479820     395264  Sword Movement Single 3
-  gprosser                 360942  splat.ogg
+  Halgrimm                 218894  human grunts 2
+  Halgrimm                 218895  human grunts 3
   humanoide7000            329744  Ice break
   ihitokage                413220  Energy explosion 1
   ihitokage                413219  Energy impact 1
@@ -102,7 +111,6 @@ The page of each recording is https://freesound.org/s/<number>/. We took them fr
   ldezem                   386223  Wood - Chopping 1
   ldezem                   386222  Wood - Chopping 4
   lzmraul                  389458  Whoosh_1.wav
-  MattLeschuck             402402  splatter.wav
   MTJohnson                426309  Wind Chimes.wav
   newagesoup               351408  GLEAM-GLOW-SFX-CHIME.wav
   newagesoup               369095  VSH-21-fist-slam-concrete wall-long.wav
@@ -110,6 +118,8 @@ The page of each recording is https://freesound.org/s/<number>/. We took them fr
   olver                    130388  Clock ticking
   parnellij                 74892  lightning strike.wav
   Pinball_Wiz              377134  Multiple Whooshes
+  Reitanna                 232472  surprised gasps.wav
+  Reitanna                 242663  pleased oh!.wav
   s-cheremisinov           402192  Simple Swoosh_20.wav
   s-cheremisinov           402194  Simple Swoosh_22.wav
   s-cheremisinov           402204  Simple Swoosh_27.wav

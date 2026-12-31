@@ -1,11 +1,11 @@
 // Copyright (C) 2026 HARDWARIO a.s.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Dramatic mode: pieces turn into characters, act out a capture or the checkmate, and turn back into pieces.
+//! The scenes: pieces turn into characters, act out a capture or the checkmate, and turn back into pieces.
 //!
-//! Every role has its own attack, and every role that can be captured has its own defeat. Any attack goes with any
-//! defeat: 6 + 5 animations and the finale make 31 different scenes. The cinema is a cruel version of them for adults, see
-//! [`cinema`].
+//! In the quick scenes, every role has its own attack, and every role that can be captured has its own defeat. Any attack
+//! goes with any defeat: 6 + 5 animations and the finale make 31 different scenes. The cinema makes little films out of
+//! them, see [`cinema`]. Nobody bleeds in either of them (D-071).
 mod cinema;
 
 use std::{
@@ -34,16 +34,15 @@ use crate::{
     costume::{self, FILES, ROLES, build, finishes, glow},
     effects::{self, Bit, Lay, Sparks, Sprite, Way, dice, round},
     settings::Captures,
-    sound::{Sound, Sounds},
+    sound::{Call, Sound, Sounds},
 };
-use cinema::{Break, Limb, Marks, Props, Rubble, Skin, skins};
-pub use cinema::{Fate, Finger, Loose};
+use cinema::{Break, Props, Rubble, Skin, skins};
+pub use cinema::{Fate, Finger};
 
 /// How many squares a metre of the files is. The king is about 1.6 squares high.
 const SIZE: f32 = 0.8;
-/// Where the chest and the neck of a figure are.
+/// Where the chest of a figure is.
 const CHEST: f32 = 1.0;
-const NECK: f32 = 1.2;
 
 pub fn plugin(app: &mut App) {
     app.add_plugins(effects::plugin)
@@ -83,7 +82,7 @@ struct Attack {
 
 const HAND: &str = "handslot.r";
 /// The bones that effects follow.
-const FOLLOWED: [&str; 7] = [HAND, "lowerleg.r", "toes.r", "head", "upperarm.r", "upperleg.l", "upperleg.r"];
+const FOLLOWED: [&str; 3] = [HAND, "lowerleg.r", "toes.r"];
 
 fn attack(role: Role) -> Attack {
     let usual = Attack {
@@ -203,6 +202,8 @@ pub struct Theatre {
     pub encore: bool,
     /// The next scene in the cinema shows this one. Only for tests and pictures.
     pub wish: Option<Fate>,
+    /// Nothing can be heard. A preview that repeats makes its sounds only once.
+    pub quiet: bool,
 }
 
 /// One character in a scene and the piece that it stands for.
@@ -228,16 +229,14 @@ struct Scene {
     hold: f32,
     /// Where the magic left the staff.
     muzzle: Vec3,
-    /// How the victim ends in the cinema. In the other styles it just falls.
+    /// How the victim ends in the cinema. In the quick scenes it just falls.
     fate: Option<Fate>,
     /// Towards the camera, along the board.
     side: Vec3,
     /// Where the camera stands when the scene begins.
     yaw: f32,
     /// What breaks in this picture.
-    breaks: Vec<Break>,
-    /// Bones that bleed, since when and how much.
-    wounds: Vec<(&'static str, f32, f32)>,
+    breaks: Option<Break>,
 }
 
 /// Moments of a scene in seconds.
@@ -256,21 +255,12 @@ struct Plan {
 }
 
 impl Plan {
-    fn capture(style: Captures, distance: f32, hero: Role, victim: Role, from_top: f32) -> Self {
+    /// A quick scene.
+    fn capture(distance: f32, hero: Role, victim: Role, from_top: f32) -> Self {
         let (a, d) = (attack(hero), defeat(victim));
         let way = (distance - a.reach).max(0.0);
-        if style == Captures::Full {
-            // From the top view the camera first needs a moment to come down.
-            let enter = 0.4 * from_top;
-            let run = enter + 0.5;
-            let speed = if a.approach == Approach::March { 2.4 } else { 5.0 };
-            let strike = run + (way / speed).clamp(0.2, 0.9);
-            let hit = strike + a.hit;
-            let gone = hit + d.length;
-            let home = gone + 0.25;
-            return Self { enter, run, strike, hit, gone, home, end: home + 0.7, pace: 1.0, fall: 1.0 };
-        }
         let pace = (a.hit / 0.5).max(1.6);
+        // From the top view the camera first needs a moment to come down.
         let enter = 0.25 * from_top;
         let run = enter + 0.3;
         let strike = run + (way / 9.0).clamp(0.12, 0.45);
@@ -281,37 +271,19 @@ impl Plan {
     }
 
     /// The checkmate: the king understands, sits down and loses the crown, the winner cheers.
-    fn finale(style: Captures, from_top: f32) -> Self {
-        if style == Captures::Cinema {
-            Self::last_act(from_top)
-        } else if style == Captures::Full {
-            let enter = 0.45 * from_top + 0.35;
-            let hit = enter + 1.5;
-            Self {
-                enter,
-                run: enter + 0.5,
-                strike: hit - 0.4,
-                hit,
-                gone: hit + 3.0,
-                home: hit + 3.0,
-                end: hit + 3.4,
-                pace: 1.0,
-                fall: 1.0,
-            }
-        } else {
-            let enter = 0.25 * from_top + 0.25;
-            let hit = enter + 0.7;
-            Self {
-                enter,
-                run: enter + 0.3,
-                strike: hit - 0.2,
-                hit,
-                gone: hit + 1.5,
-                home: hit + 1.5,
-                end: hit + 1.8,
-                pace: 1.4,
-                fall: 1.4,
-            }
+    fn finale(from_top: f32) -> Self {
+        let enter = 0.25 * from_top + 0.25;
+        let hit = enter + 0.7;
+        Self {
+            enter,
+            run: enter + 0.3,
+            strike: hit - 0.2,
+            hit,
+            gone: hit + 1.5,
+            home: hit + 1.5,
+            end: hit + 1.8,
+            pace: 1.4,
+            fall: 1.4,
         }
     }
 }
@@ -336,9 +308,8 @@ pub struct Actor {
     skin: Skin,
     /// How much of the character is there, and in which skin. The rest has turned into light.
     shown: (f32, Skin),
-    /// What has been cut off, and what covers the cuts.
+    /// What cannot be seen any more, because it is in pieces.
     lost: Vec<Entity>,
-    caps: Vec<Entity>,
     /// How far the wind lifts the cape, and where the character was in the last picture.
     wind: f32,
     was: Vec3,
@@ -350,7 +321,7 @@ pub struct Actor {
 impl Actor {
     /// Nothing is missing, and nothing of the cinema can be seen any more.
     pub fn whole(&self) -> bool {
-        self.lost.is_empty() && self.caps.is_empty() && self.skin == Skin::Own
+        self.lost.is_empty() && self.skin == Skin::Own
     }
 }
 
@@ -371,6 +342,7 @@ pub struct Wardrobe {
     looks: HashMap<(Side, Role), [Look; 2]>,
     /// The colours are in the shapes. There is one for every skin.
     painted: Look,
+    rock: Handle<Image>,
     props: Props,
 }
 
@@ -392,12 +364,13 @@ pub fn load(
         ..default()
     });
     let props = Props::new(&mut meshes, &mut materials, &painted);
-    let painted = skins(&mut materials, &painted, None);
+    let rock = images.add(costume::rock(&costume::grain()));
+    let painted = skins(&mut materials, &painted, None, &rock, LinearRgba::WHITE);
     let sparks = Sparks::load(&mut commands, &mut meshes, &mut images, &mut materials);
     commands.insert_resource(sparks);
     let rubble = Rubble::new(&mut commands, &mut meshes, painted[0].clone());
     commands.insert_resource(rubble);
-    commands.insert_resource(Wardrobe { files, looks: HashMap::new(), painted, props });
+    commands.insert_resource(Wardrobe { files, looks: HashMap::new(), painted, rock, props });
 }
 
 /// Makes the pictures of all figures ready for the graphics card. There are 24 large ones, so it happens at the same time.
@@ -463,7 +436,7 @@ fn hire(
         let look = costume::painted(file, kind.0, &drafts).unwrap_or_default();
         let both = [(look, pale), (costume::gem(kind.1), None)].map(|(m, pale)| {
             let own = materials.add(m);
-            skins(&mut materials, &own, pale)
+            skins(&mut materials, &own, pale, &wardrobe.rock, glow(kind.1)[1])
         });
         wardrobe.looks.insert(kind, both);
         let (names, clips): (Vec<_>, Vec<_>) =
@@ -482,7 +455,6 @@ fn hire(
             skin: Skin::Own,
             shown: (1.0, Skin::Own),
             lost: vec![],
-            caps: vec![],
             wind: 0.0,
             was: Vec3::ZERO,
             rehearsals: 4,
@@ -576,7 +548,7 @@ impl Theatre {
 
     /// The scene is long enough to say in words what happens.
     pub fn caption(&self) -> bool {
-        self.scene.as_ref().is_some_and(|s| s.style >= Captures::Full && s.time > 0.3)
+        self.scene.as_ref().is_some_and(|s| s.style == Captures::Cinema && s.time > 0.3)
     }
 
     /// How far the black bars of the cinema are open, from 0 to 1.
@@ -614,13 +586,13 @@ impl Theatre {
         let (far, from_top) = (from.distance(foe), 1.0 - view.tilt);
         let plan = match fate {
             Some(fate) => Plan::cinema(fate, step.role, far, from_top),
-            None => Plan::capture(style, far, step.role, victim, from_top),
+            None => Plan::capture(far, step.role, victim, from_top),
         };
         commands.entity(winner).insert(Acting);
         commands.entity(loser).remove::<Piece>();
         let way = (foe - from).normalize_or(Vec3::NEG_Z);
-        (view.close, view.lift) = (if style >= Captures::Full { NEAR } else { 0.0 }, 0.0);
-        let back = fate.map_or(attack(step.role).reach, |f| f.story().reach * 0.8).min(far) * 0.42;
+        (view.close, view.lift) = (0.0, 0.0);
+        let back = fate.map_or(attack(step.role).reach, |f| f.reach(step.role) * 0.8).min(far) * 0.42;
         (view.scene, view.focus_at, view.focus_yaw) = (true, foe - way * back, side_view(view.yaw_to, way));
         let hero = Part { body: winner, kind: (step.side, step.role), from, to };
         let other = Part { body: loser, kind: (!step.side, victim), from: foe, to: foe };
@@ -638,8 +610,7 @@ impl Theatre {
             fate,
             side: towards(view, way),
             yaw: view.focus_yaw,
-            breaks: vec![],
-            wounds: vec![],
+            breaks: None,
         });
     }
 
@@ -656,9 +627,11 @@ impl Theatre {
         commands.entity(body).insert(Acting);
         commands.entity(king.0).insert(Acting);
         let way = (king.1 - at).normalize_or(Vec3::NEG_Z);
-        (view.close, view.lift) = (if style >= Captures::Full { NEAR } else { 0.0 }, 0.0);
+        (view.close, view.lift) = (0.0, 0.0);
         (view.scene, view.focus_at, view.focus_yaw) = (true, king.1, side_view(view.yaw_to, way));
-        let plan = Plan::finale(style, 1.0 - view.tilt);
+        let fate = (style == Captures::Cinema).then_some(Fate::Abyss);
+        let from_top = 1.0 - view.tilt;
+        let plan = if fate.is_some() { Plan::last_act(from_top) } else { Plan::finale(from_top) };
         let hero = Part { body, kind: (side, role), from: at, to: at };
         let king_part = Part { body: king.0, kind: (!side, Role::King), from: king.1, to: king.1 };
         self.skip = false;
@@ -672,11 +645,10 @@ impl Theatre {
             effects: 0,
             hold: 0.0,
             muzzle: at,
-            fate: (style == Captures::Cinema).then_some(Fate::Hell),
+            fate,
             side: towards(view, way),
             yaw: view.focus_yaw,
-            breaks: vec![],
-            wounds: vec![],
+            breaks: None,
         });
     }
 
@@ -715,9 +687,6 @@ impl Theatre {
                 for e in a.lost.drain(..) {
                     commands.entity(e).insert(Visibility::Inherited);
                 }
-                for e in a.caps.drain(..) {
-                    commands.entity(e).despawn();
-                }
                 if std::mem::take(&mut a.skin) != Skin::Own {
                     for (e, all) in &a.looks {
                         commands.entity(*e).insert(MeshMaterial3d(all[0].clone()));
@@ -727,9 +696,6 @@ impl Theatre {
         }
     }
 }
-
-/// How far the camera goes down to a fight. The board and the other pieces have to stay in the picture.
-const NEAR: f32 = 0.72;
 
 /// How far the camera has to walk around the board to see both fighters from the side instead of from behind.
 fn side_view(yaw: f32, way: Vec3) -> f32 {
@@ -787,7 +753,7 @@ impl Scene {
         let [hero, victim] = &self.cast;
         let a = attack(hero.kind.1);
         let ahead = Quat::from_rotation_y(way.x.atan2(way.z));
-        let reach = self.doom().map_or(a.reach, |(fate, h)| fate.away(h));
+        let reach = self.doom().map_or(a.reach, |(fate, h)| fate.away(hero.kind.1, h));
         let stop = self.foe - way * reach.min(hero.from.distance(self.foe));
         let run = ((t - p.run) / (p.strike - p.run)).clamp(0.0, 1.0);
         let mut at = hero.from.lerp(stop, run).lerp(hero.to, smooth(p.gone - 0.1, p.home, t));
@@ -904,7 +870,9 @@ impl Scene {
             return all;
         }
         all.push((p.strike, self.foe, Swing));
+        all.push(((p.hit - 0.3).max(p.strike), self.foe, Voice(0, Call::Hup)));
         all.push((p.hit, chest - way * 0.2, Hit));
+        all.push((p.hit + 0.05, chest, Voice(1, Call::Oh)));
         if a.bolt {
             all.push((p.hit - FLIGHT, self.foe, Bolt));
         }
@@ -942,24 +910,13 @@ impl Scene {
     /// How much darker it gets around the scene, like in a theatre: 0 is as bright as always.
     fn dark(&self) -> f32 {
         let (t, p) = (self.time, &self.plan);
-        if self.style < Captures::Full || t > p.end - 0.45 {
-            return 0.0;
-        }
-        if self.fate.is_some() {
-            return self.gloom();
-        }
-        match self.cast[0].kind.1 {
-            _ if self.finale => 0.55,
-            // Magic shines more in the dark.
-            Role::Bishop | Role::Queen => 0.6,
-            _ => 0.32,
-        }
+        if t > p.end - 0.45 { 0.0 } else { self.gloom() }
     }
 
     /// Everything that comes little by little: dust under running feet, magic that gathers, smoke behind somebody who
     /// flies. `before` is the time of the last picture, `tip` is the end of the staff or the wand.
-    fn stream(&self, before: f32, sparks: &mut Sparks, tip: Vec3, acts: &[Act; 2], marks: &Marks) {
-        self.flow(before, sparks, tip, acts, marks);
+    fn stream(&self, before: f32, sparks: &mut Sparks, tip: Vec3, acts: &[Act; 2]) {
+        self.flow(before, sparks, tip, acts);
         if self.finale {
             return;
         }
@@ -1097,20 +1054,7 @@ impl Scene {
         let light = glow(hero);
         let floor = at.with_y(0.0);
         match effect {
-            Effect::Swing | Effect::Crown => {}
-            Effect::Stab
-            | Effect::Cut(_)
-            | Effect::Puddle
-            | Effect::Gather
-            | Effect::Strike(_)
-            | Effect::Ash
-            | Effect::Chill
-            | Effect::Frozen
-            | Effect::Shatter
-            | Effect::Rumble
-            | Effect::Pit
-            | Effect::Grab
-            | Effect::Swallow => self.gore(effect, at, sparks),
+            Effect::Swing | Effect::Crown | Effect::Voice(..) => {}
             Effect::Enter(role) => {
                 let own = glow(role);
                 sparks.embers(at, BODY, 46, own);
@@ -1127,10 +1071,6 @@ impl Scene {
                 sparks.smoke(at, 14, 0.75, 0.15, 0.12);
             }
             Effect::Thud => {
-                if self.fate.is_some() {
-                    // Clouds would hide what lies there.
-                    return sparks.smoke(at, 7, 1.0, 0.07, 0.05);
-                }
                 sparks.smoke(at, 18, 0.95, 0.2, 0.15);
                 chips(sparks, at + Vec3::Y * 0.1, Vec3::ZERO, 8, LinearRgba::rgb(0.3, 0.33, 0.4));
             }
@@ -1231,6 +1171,7 @@ impl Scene {
                     });
                 }
             }
+            _ => self.trick(effect, at, sparks),
         }
         // Somebody who is beaten slides a little, and the way there is still dusty.
         if effect == Effect::Thud {
@@ -1339,18 +1280,30 @@ enum Effect {
     /// A spotlight on the winner.
     Spot,
     Confetti,
+    /// Somebody can be heard: 0 is the hero, 1 the victim.
+    Voice(u8, Call),
     // Only in the cinema
-    Stab,
-    Cut(Limb),
-    Puddle,
+    /// Somebody is thrown away, and becomes a star.
+    Launch,
+    Star,
+    /// Steel on steel.
+    Clang,
+    /// The armour bursts.
+    Burst,
+    /// Somebody becomes a statue, it cracks, and it breaks.
+    Petrify,
+    Creak,
+    Crumble,
     /// Clouds come together.
     Gather,
     /// One of the three lightnings.
     Strike(u8),
-    Ash,
     Chill,
     Frozen,
     Shatter,
+    /// The wind rises, and takes somebody with it.
+    Whirl,
+    Gust,
     Rumble,
     /// The ground opens.
     Pit,
@@ -1360,39 +1313,47 @@ enum Effect {
 }
 
 impl Effect {
-    fn sound(self, hero: Role) -> Option<Sound> {
+    /// What can be heard. The roles are those of the hero and the victim.
+    fn sound(self, [hero, victim]: [Role; 2]) -> Option<Sound> {
         Some(match (self, hero) {
+            (Effect::Voice(0, call), _) => Sound::Voice(call, hero),
+            (Effect::Voice(_, call), _) => Sound::Voice(call, victim),
             (Effect::Enter(_), _) => Sound::Appear,
-            (Effect::Leave | Effect::Cloud | Effect::Vanish(_) | Effect::Ash, _) => Sound::Vanish,
+            (Effect::Leave | Effect::Cloud | Effect::Vanish(_), _) => Sound::Vanish,
             (Effect::Swing, Role::Pawn) => Sound::Knife,
             (Effect::Swing, Role::Knight) => Sound::Sword,
             (Effect::Swing, Role::Rook) => Sound::Axe,
             (Effect::Swing, Role::King) => Sound::Kick,
             // They raise a staff or a wand, and only what follows can be heard.
             (Effect::Swing, Role::Bishop | Role::Queen) => return None,
-            (Effect::Hit, _) => Sound::Hit(hero),
+            (Effect::Hit | Effect::Launch, _) => Sound::Hit(hero),
             (Effect::Bolt, _) => Sound::Bolt,
             (Effect::Circle, _) => Sound::Magic,
             (Effect::Thud, _) => Sound::Thud,
             (Effect::Crown, _) => Sound::Crown,
             (Effect::Confetti, _) => Sound::Gold,
-            (Effect::Stab | Effect::Cut(_), _) => Sound::Chop,
+            (Effect::Star, _) => Sound::Star,
+            (Effect::Clang, _) => Sound::Clang,
+            (Effect::Burst, _) => Sound::Plates,
+            (Effect::Petrify, _) => Sound::Stone,
+            (Effect::Crumble, _) => Sound::Crumble,
             (Effect::Gather | Effect::Rumble, _) => Sound::Rumble,
             (Effect::Strike(_), _) => Sound::Thunder,
             (Effect::Chill, _) => Sound::Freeze,
-            (Effect::Frozen, _) => Sound::Crack,
+            (Effect::Frozen | Effect::Creak, _) => Sound::Crack,
             (Effect::Shatter, _) => Sound::Shatter,
+            (Effect::Whirl, _) => Sound::Wind,
             (Effect::Pit | Effect::Swallow, _) => Sound::Fire,
             (Effect::Grab, _) => Sound::Grab,
-            (Effect::Dust | Effect::Spot | Effect::Puddle, _) => return None,
+            (Effect::Dust | Effect::Spot | Effect::Gust, _) => return None,
         })
     }
 
     /// Everybody stands still for a moment, which gives a hit its weight.
     fn stop(self) -> f32 {
         match self {
-            Self::Hit => 0.09,
-            Self::Stab | Self::Cut(_) | Self::Shatter | Self::Strike(2) => 0.07,
+            Self::Hit | Self::Launch => 0.09,
+            Self::Clang | Self::Burst | Self::Crumble | Self::Shatter | Self::Strike(2) => 0.07,
             _ => 0.0,
         }
     }
@@ -1400,12 +1361,12 @@ impl Effect {
     /// How much the picture shakes.
     fn shake(self, hero: Role) -> f32 {
         match self {
-            Self::Hit if hero == Role::Rook => 1.15,
-            Self::Hit | Self::Pit | Self::Shatter => 1.0,
+            Self::Hit | Self::Launch if hero == Role::Rook => 1.15,
+            Self::Hit | Self::Launch | Self::Pit | Self::Shatter | Self::Crumble | Self::Burst => 1.0,
             Self::Strike(2) => 1.35,
-            Self::Strike(_) | Self::Cut(_) | Self::Grab => 0.85,
-            Self::Stab => 0.7,
-            Self::Thud | Self::Rumble | Self::Swallow => 0.6,
+            Self::Strike(_) | Self::Grab => 0.85,
+            Self::Clang => 0.7,
+            Self::Thud | Self::Rumble | Self::Swallow | Self::Gust | Self::Petrify => 0.6,
             _ => 0.0,
         }
     }
@@ -1428,7 +1389,7 @@ pub fn act(
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     let (Some(wardrobe), Some(mut sparks), true) = (wardrobe, sparks, theatre.scene.is_some()) else { return };
-    let skip = std::mem::take(&mut theatre.skip);
+    let (skip, quiet) = (std::mem::take(&mut theatre.skip), theatre.quiet);
     let Some(s) = theatre.scene.as_mut() else { return };
     let dt = time.delta_secs().min(0.05);
     let before = s.time;
@@ -1463,7 +1424,6 @@ pub fn act(
 
     let acts = if s.finale { s.finale() } else { s.capture() };
     let mut tip = s.cast[0].from + Vec3::Y;
-    let mut marks = Marks::new();
     for (i, (part, act)) in s.cast.iter().zip(&acts).enumerate() {
         let Some((e, mut actor)) = actors.iter_mut().find(|(_, a)| a.kind == part.kind) else { continue };
         if let Ok((mut body, mut seen)) = bodies.get_mut(e) {
@@ -1478,7 +1438,6 @@ pub fn act(
             tip = hand.transform_point(costume::tip(part.kind.1));
         }
         if i == 1 && s.fate.is_some() {
-            marks = actor.bones.iter().filter_map(|(n, b)| Some((*n, *places.get(*b).ok()?))).collect();
             let skin = s.skin();
             if actor.skin != skin {
                 actor.skin = skin;
@@ -1496,9 +1455,6 @@ pub fn act(
             let light = glow(part.kind.1)[1] * 1.1 * there * (1.0 - there);
             for (look, own) in looks.iter().zip([LinearRgba::BLACK, costume::gem(part.kind.1).emissive]) {
                 dissolve(&mut materials, &look[skin as usize], there, (skin == Skin::Own).then_some(own + light));
-            }
-            for cap in &actor.caps {
-                commands.entity(*cap).insert(if there > 0.4 { Visibility::Inherited } else { Visibility::Hidden });
             }
         }
         if dt > 0.0 && !held {
@@ -1542,7 +1498,7 @@ pub fn act(
             clip.set_speed(0.0).seek_to(at);
         }
     }
-    s.stream(before, &mut sparks, tip, &acts, &marks);
+    s.stream(before, &mut sparks, tip, &acts);
 
     let effects = s.effects();
     while let Some(&(_, at, effect)) = effects.get(s.effects).filter(|e| t >= e.0) {
@@ -1565,21 +1521,16 @@ pub fn act(
             view.shake = shake;
         }
         if stop > 0.0 {
-            s.hold = if s.style >= Captures::Full { stop } else { stop * 0.5 };
+            s.hold = if s.style == Captures::Cinema { stop } else { stop * 0.5 };
         }
         match effect {
             Effect::Bolt => s.muzzle = tip,
-            Effect::Cut(limb) => {
-                s.breaks.push(Break::Cut(limb));
-                let since = s.doom().map_or(0.0, |d| d.1);
-                s.wounds.push((limb.bone(), since, if limb == Limb::Head { 1.0 } else { 0.7 }));
-            }
-            // The head stays whole and rolls away.
-            Effect::Shatter => s.breaks.extend([Break::Cut(Limb::Head), Break::Ice]),
-            Effect::Ash => s.breaks.push(Break::Ash),
+            Effect::Shatter => s.breaks = Some(Break::Ice),
+            Effect::Crumble => s.breaks = Some(Break::Stone),
+            Effect::Burst => s.breaks = Some(Break::Plates(s.cast[1].kind.0)),
             _ => {}
         }
-        if let Some(sound) = effect.sound(s.cast[0].kind.1) {
+        if let Some(sound) = effect.sound(s.cast.each_ref().map(|p| p.kind.1)).filter(|_| !quiet) {
             sounds.play(sound);
         }
         s.show(effect, at, &mut sparks);
@@ -1680,21 +1631,14 @@ mod tests {
     #[test]
     fn scenes_are_in_order_and_not_too_long() {
         for (hero, victim) in ROLES.into_iter().flat_map(|h| VICTIMS.map(|v| (h, v))) {
-            for (style, longest, distance, from_top) in [
-                (Captures::Full, 6.5, 1.0, 0.0),
-                (Captures::Full, 6.9, 9.9, 1.0), // well below pawntale_net::LONGEST_SCENE
-                (Captures::Short, 2.3, 1.0, 0.0),
-                (Captures::Short, 2.8, 9.9, 1.0),
-            ] {
-                let p = Plan::capture(style, distance, hero, victim, from_top);
+            for (longest, distance, from_top) in [(2.3, 1.0, 0.0), (2.8, 9.9, 1.0)] {
+                let p = Plan::capture(distance, hero, victim, from_top);
                 assert!([p.enter, p.run, p.strike, p.hit, p.gone, p.home, p.end].is_sorted(), "{p:?}");
-                assert!(p.end < longest, "{style:?} {hero:?} takes {victim:?} over {distance}: {} s", p.end);
+                assert!(p.end < longest, "{hero:?} takes {victim:?} over {distance}: {} s", p.end);
             }
         }
-        for style in [Captures::Short, Captures::Full] {
-            let p = Plan::finale(style, 1.0);
-            assert!([p.enter, p.run, p.strike, p.hit, p.gone, p.home, p.end].is_sorted() && p.end < 6.5, "{p:?}");
-        }
+        let p = Plan::finale(1.0);
+        assert!([p.enter, p.run, p.strike, p.hit, p.gone, p.home, p.end].is_sorted() && p.end < 6.5, "{p:?}");
     }
 
     #[test]

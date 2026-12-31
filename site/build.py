@@ -399,6 +399,15 @@ def page(template: str, t: dict, known: dict) -> str:
     return fill(template, words, raw)
 
 
+def once(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """A text with the same name as another one would replace it without a word."""
+    names = [name for name, _ in pairs]
+    twice = {name for name in names if names.count(name) > 1}
+    if twice:
+        raise SystemExit(f"twice in texts.json: {', '.join(sorted(twice))}")
+    return dict(pairs)
+
+
 def main() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     (OUT / "files").mkdir(parents=True)
@@ -421,7 +430,7 @@ def main() -> None:
     publish("style.css", style.encode())
 
     known = release()
-    texts = json.loads((SITE / "texts.json").read_text())
+    texts = json.loads((SITE / "texts.json").read_text(), object_pairs_hook=once)
     assert texts["en"].keys() == texts["cs"].keys()
     template = (SITE / "page.html").read_text()
     (OUT / "index.html").write_text(page(template, texts["en"], known))

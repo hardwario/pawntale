@@ -1,6 +1,5 @@
 # Everything without a mouse: a game with the arrow keys, dialogs, and clicks of a screen reader.
 size 1280 800
-set turn_board false
 wait 20
 focus @next_to_me
 shot home

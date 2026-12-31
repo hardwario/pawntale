@@ -27,6 +27,7 @@ use crate::{
     camera::{SUN, View, place, point_at, smooth, square_at},
     drama::{Acting, Actor, Theatre},
     pieces,
+    preview::Preview,
     settings::{BoardTheme, Captures, Settings},
     table::{Change, Purpose, Table},
     ui::{Nav, Screen, keys::arrows},
@@ -427,11 +428,11 @@ fn dye(art: &Art, theme: BoardTheme, materials: &mut Assets<StandardMaterial>) {
 /// Makes the pieces on the board match the game.
 pub fn sync(
     mut commands: Commands,
-    mut table: ResMut<Table>,
+    (mut table, mut preview): (ResMut<Table>, ResMut<Preview>),
     nav: Res<Nav>,
     settings: Res<Settings>,
     art: Res<Art>,
-    mut done: Local<Option<(u32, Board)>>,
+    mut done: Local<Option<(bool, u32, Board)>>,
     mut pieces: Query<(Entity, &mut Piece, &Transform)>,
     mut theatre: ResMut<Theatre>,
     mut actors: Query<(Entity, &mut Actor)>,
@@ -439,15 +440,18 @@ pub fn sync(
     mut redraw: MessageWriter<RequestRedraw>,
 ) {
     let editing = nav.screen == Screen::Editor;
+    let other = preview.bypass_change_detection().table_mut();
+    let shown = other.is_some();
+    let table = other.unwrap_or(table.bypass_change_detection());
     let board = if editing { nav.editor.board() } else { table.position().board() };
-    if done.as_ref().is_some_and(|d| d.0 == table.version && d.1 == *board) {
+    if done.as_ref().is_some_and(|d| (d.0, d.1) == (shown, table.version) && d.2 == *board) {
         return;
     }
     let board = board.clone();
-    *done = Some((table.version, board.clone()));
+    *done = Some((shown, table.version, board.clone()));
     redraw.write(RequestRedraw);
     // Later changes, such as selecting a piece, do not move anything. They must not repeat the last movement.
-    let change = std::mem::take(&mut table.bypass_change_detection().change);
+    let change = std::mem::take(&mut table.change);
     let mut missing: Vec<_> = board.into_iter().collect();
     let mut spare = Vec::new();
     for (e, p, t) in &pieces {
@@ -507,7 +511,7 @@ pub fn sync(
         });
     }
     let captures = match table.captures {
-        Some(c) if !settings.calm => settings.allowed(c),
+        Some(c) if !settings.calm => c,
         _ => settings.captures_for(table.game.control),
     };
     theatre.encore = step.is_some() && captures != Captures::Plain && table.position().is_checkmate();
@@ -531,7 +535,7 @@ pub fn sync(
 /// Starts the finale after a checkmate, once the last move has been shown.
 pub fn curtain(
     mut commands: Commands,
-    table: Res<Table>,
+    (table, preview): (Res<Table>, Res<Preview>),
     settings: Res<Settings>,
     mut theatre: ResMut<Theatre>,
     mut view: ResMut<View>,
@@ -547,13 +551,14 @@ pub fn curtain(
         return;
     }
     theatre.encore = false;
+    let table = preview.table().unwrap_or(&table);
     let find =
         |side, role, at| pieces.iter().find(|(_, p)| p.side == side && p.role == role && p.at == at).map(|p| p.0);
     let Some(step) = table.tree().step(table.at).filter(|_| theatre.ready(&actors)) else { return };
     let Some(king) = table.position().our(Role::King).first() else { return };
     let role = step.promotion.unwrap_or(step.role);
     if let (Some(hero), Some(loser)) = (find(step.side, role, step.to), find(!step.side, Role::King, king)) {
-        let style = settings.allowed(table.captures.unwrap_or(settings.captures));
+        let style = table.captures.unwrap_or(settings.captures);
         let hero = (hero, step.side, role, place(step.to));
         theatre.finale(&mut commands, &mut view, style, hero, (loser, place(king)));
     }
@@ -562,7 +567,8 @@ pub fn curtain(
 /// Everything the marks depend on. They are drawn again only when it changes.
 #[derive(PartialEq, Clone)]
 pub struct Shown {
-    version: u32,
+    /// The preview has versions of its own.
+    version: (bool, u32),
     cursor: Option<Square>,
     drawing: Option<(Square, Square, Paint)>,
     hint: Option<(Square, Square)>,
@@ -572,7 +578,7 @@ pub struct Shown {
 /// Shows on the squares what can be done and what has just happened.
 pub fn marks(
     mut commands: Commands,
-    table: Res<Table>,
+    (table, preview): (Res<Table>, Res<Preview>),
     nav: Res<Nav>,
     mut shown: Local<Option<Shown>>,
     settings: Res<Settings>,
@@ -583,8 +589,9 @@ pub fn marks(
     old: Query<Entity, With<Mark>>,
 ) {
     let editing = nav.screen == Screen::Editor;
+    let table = preview.table().unwrap_or(&table);
     let now = Shown {
-        version: table.version,
+        version: (preview.table().is_some(), table.version),
         cursor: hand.cursor,
         drawing: hand.drawing,
         hint: hand.hint,
@@ -1075,7 +1082,7 @@ mod tests {
             .init_resource::<Table>()
             .init_resource::<Theatre>()
             .init_resource::<Hand>()
-            .insert_resource(Settings::default())
+            .insert_resource(Settings { turn_board: true, ..default() })
             .add_message::<RequestRedraw>();
         // The same order as in the app.
         app.add_systems(Update, (auto_turn, camera::animate, slide, tick).chain());

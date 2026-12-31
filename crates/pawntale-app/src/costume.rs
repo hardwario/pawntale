@@ -151,17 +151,37 @@ pub fn shrink(image: &mut Image) {
     image.asset_usage = RenderAssetUsages::RENDER_WORLD;
 }
 
-/// What the few shapes are made of that come from code: wounds, splinters and fingers.
+/// A picture of stone, for whoever turns into a statue.
+pub fn rock(grain: &[u8]) -> Image {
+    let at = |x: usize, y: usize| f32::from(grain[(y % GRAIN) * GRAIN + x % GRAIN]) / 254.0;
+    let data = (0..GRAIN * GRAIN).flat_map(|i| {
+        let (x, y) = (i % GRAIN, i / GRAIN);
+        // Soft spots, small dots, and dark veins where the cloud has its middle.
+        let (soft, fine) = (at(x, y), at(x * 3, y * 3));
+        let vein = 1.0 - 0.4 * (1.0 - ((soft - 0.5).abs() / 0.018)).max(0.0);
+        let shade = (0.5 + 0.16 * soft + 0.12 * fine) * vein * 255.0;
+        [shade, shade * 0.985, shade * 0.95, 255.0].map(|c| c as u8)
+    });
+    let size = Extent3d { width: GRAIN as u32, height: GRAIN as u32, depth_or_array_layers: 1 };
+    let format = TextureFormat::Rgba8UnormSrgb;
+    let mut image = Image::new(size, TextureDimension::D2, data.collect(), format, RenderAssetUsages::all());
+    shrink(&mut image);
+    image
+}
+
+/// What the few shapes are made of that come from code: splinters, plates and fingers.
 #[derive(Clone, Copy)]
 pub enum Stuff {
     Leather,
     Stone,
     /// Everything that is smooth.
     Gem,
+    /// Plates of armour.
+    Steel,
 }
 
 /// How rough a material is, and how much it is a metal.
-const FINISH: [[f32; 2]; 3] = [[0.5, 0.0], [0.85, 0.0], [0.18, 0.0]];
+const FINISH: [[f32; 2]; 4] = [[0.5, 0.0], [0.85, 0.0], [0.18, 0.0], [0.3, 1.0]];
 
 impl Stuff {
     /// Its place in the picture of [`finishes`].
@@ -239,9 +259,10 @@ mod tests {
 
     #[test]
     fn stuff_finds_its_place() {
-        for (i, stuff) in [Stuff::Leather, Stuff::Stone, Stuff::Gem].into_iter().enumerate() {
+        for (i, stuff) in [Stuff::Leather, Stuff::Stone, Stuff::Gem, Stuff::Steel].into_iter().enumerate() {
             assert_eq!((stuff.place()[0] * FINISH.len() as f32) as usize, i);
         }
-        assert!(FINISH.iter().all(|f| f[1] == 0.0));
+        // Only the steel is a metal.
+        assert!(FINISH.iter().enumerate().all(|(i, f)| (f[1] > 0.0) == (i == Stuff::Steel as usize)));
     }
 }

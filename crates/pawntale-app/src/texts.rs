@@ -315,7 +315,7 @@ texts! {
     saved_as: "Saved as {}", "Uloženo jako {}";
 
     // Replay and study
-    dramatic: "Dramatic", "Divadlo";
+    with_scenes: "Scenes", "Scény";
     move_of: "Move {} of {}", "Tah {} z {}";
     real_time: "Real time", "Skutečný čas";
     fast: "Fast", "Rychle";
@@ -374,22 +374,25 @@ texts! {
     set_players: "Players", "Hráči";
     set_guest: "Name of the second player at this computer", "Jméno druhého hráče u tohoto počítače";
     set_child: "Child profile", "Dětský profil";
-    set_child_more: "Only ready-made phrases and emoji in the chat, long capture scenes, and the internet address stays hidden.", "V chatu jen připravené věty a obrázky, dlouhé scény při braní a skrytá internetová adresa.";
+    set_child_more: "Only ready-made phrases and emoji in the chat, and the internet address stays hidden.", "V chatu jen připravené věty a obrázky a skrytá internetová adresa.";
     set_board: "Board", "Šachovnice";
     set_turn: "Turn the board after each move when two people share it", "Po tahu otočit šachovnici, když u ní hrají dva";
     set_3d: "Start games in 3D", "Začínat partie ve 3D";
     set_captures: "Captures", "Braní";
-    cap_plain: "Plain", "Prosté";
-    cap_short: "Short", "Krátké";
-    cap_full: "Full", "Celé";
-    cap_cinema: "Cinema", "Kino";
-    set_cinema_more: "Cinema has blood and cruel scenes. It is not for children.", "Kino ukazuje krev a kruté scény. Není pro děti.";
-    cinema_title: "Switch the cinema on?", "Zapnout kino?";
-    cinema_warning: "Not suitable for children", "Nevhodné pro děti";
-    cinema_more: "Captures become long and cruel. Characters lose heads, arms and legs, they burn, freeze and break into pieces, and there is a lot of blood. Switch it on only if everybody at this computer is an adult and wants to see it.", "Braní bude dlouhé a kruté. Postavy přicházejí o hlavy, ruce a nohy, hoří, mrznou, rozpadají se na kusy a teče hodně krve. Zapněte ho, jen když jsou všichni u tohoto počítače dospělí a chtějí to vidět.";
-    cinema_light: "There are also flashes of light. You can switch it off again at any time.", "Obraz se také zableskne. Kino můžete kdykoli zase vypnout.";
-    cinema_on: "Switch it on", "Zapnout";
-    set_captures_more: "Games with less than five minutes always use plain captures.", "Partie kratší než pět minut mají vždy prosté braní.";
+    cap_plain: "Plain chess", "Čisté šachy";
+    cap_plain_more: "Pieces just move. No characters, no effects, nothing to wait for.", "Figury se jen přesunou. Žádné postavy, žádné efekty, žádné čekání.";
+    cap_quick: "Quick scenes", "Krátké scény";
+    cap_quick_more: "Pieces come to life and fight. It takes about two seconds.", "Figury ožijí a svedou krátký souboj. Trvá asi dvě vteřiny.";
+    cap_cinema: "Cinema mode", "Filmový režim";
+    cap_cinema_more: "Every capture is a little film with storms, ice, statues and whirlwinds. You can skip it at any time.", "Každé braní je malý film s bouří, ledem, sochami nebo vichřicí. Kdykoli ho můžete přeskočit.";
+    show_preview: "Show me a preview", "Ukázat, jak to vypadá";
+    scenes_question: "How should captures look?", "Jak má vypadat braní?";
+    scenes_light: "There are flashes of light in some of these films.", "V některých filmech se obraz zableskne.";
+    scenes_calm: "“Less movement” is switched on, so your games are always plain chess.", "Máte zapnuto „Méně pohybu“, takže vaše partie mají vždy čisté šachy.";
+    scenes_later: "You can change this later in the settings.", "Později to můžete změnit v nastavení.";
+    start_playing: "Start playing", "Začít hrát";
+    set_voices: "Voices of the characters", "Hlasy postav";
+    set_captures_more: "Games with less than five minutes are always plain chess.", "Partie kratší než pět minut jsou vždy čisté šachy.";
     set_show_moves: "Show where a piece can move", "Ukazovat, kam figura může";
     set_coordinates: "Letters and numbers around the board", "Písmena a čísla kolem šachovnice";
     set_premoves: "Plan a move while the other player thinks", "Připravit tah, zatímco soupeř přemýšlí";

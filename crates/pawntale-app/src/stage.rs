@@ -28,7 +28,7 @@ use pawntale_core::shakmaty::{Position, Role, Square};
 use crate::{
     board::Piece,
     camera::{BoardCamera, View, place},
-    drama::{self, Actor, Finger, Loose, Theatre},
+    drama::{self, Actor, Finger, Theatre},
     files::Files,
     link::{Link, Meeting},
     opening::Opening,
@@ -239,7 +239,7 @@ fn direct(
     ),
     actors: Query<(Entity, &mut Actor)>,
     pieces: Query<(&Piece, &Transform, &Visibility)>,
-    remains: Query<(), Or<(With<Loose>, With<Finger>)>>,
+    remains: Query<(), With<Finger>>,
     time: Res<Time<Real>>,
     mut exit: MessageWriter<AppExit>,
 ) {

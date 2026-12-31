@@ -42,7 +42,7 @@ $env:PAWNTALE_PATIENCE = "6"
 $folder = Join-Path $Pictures "installed"
 $env:PAWNTALE_DATA = Join-Path $folder "data"
 New-Item -ItemType Directory -Force $env:PAWNTALE_DATA | Out-Null
-[IO.File]::WriteAllText((Join-Path $env:PAWNTALE_DATA "settings.json"), '{"language":"English"}')
+[IO.File]::WriteAllText((Join-Path $env:PAWNTALE_DATA "settings.json"), '{"language":"English","asked":true}')
 Invoke-App "installed" 1200 @("--stage", "`"$project\tests\ui\installed.txt`"", "`"$folder`"")
 
 $p = Start-Process (Join-Path $app "uninstall.exe") "/S" -PassThru -Wait

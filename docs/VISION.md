@@ -16,7 +16,7 @@ A great open-source game with a good reputation (D-033). It is free, and it does
 
 | Player | What they need |
 |---|---|
-| Family at one computer | Start a game in two clicks, the board turns to whoever is on move, captures are fun to watch |
+| Family at one computer | Start a game in two clicks, the board can turn to whoever is on move, captures are fun to watch |
 | Two friends in the same room or office | See each other in a list and start playing, with no codes or IP addresses |
 | Two friends far apart | Send one link, play, chat |
 | Child playing alone | An opponent that can be beaten, and hints |
@@ -35,7 +35,7 @@ If their needs conflict, the first screen serves families and friends. Professio
 ## Playing
 
 ### On one computer
-- The board turns to the player on move, half a second after the move has finished (D-039). It turns around its centre, which stays in place (D-043). The next player's clock starts when the board has turned (D-041). Turning can be switched off.
+- The board turns to the player on move, half a second after the move has finished (D-039). It turns around its centre, which stays in place (D-043). The next player's clock starts when the board has turned (D-041). Turning is off until somebody switches it on, because many people find it restless (D-073).
 - The player to move is easy to see: a gold outline around the name, a label such as "White to move", and a gold clock (D-045).
 - Optional clock, undo by agreement, pause.
 
@@ -87,7 +87,7 @@ If their needs conflict, the first screen serves families and friends. Professio
 - Games can be saved in two formats (D-022):
   - **PGN** opens in other chess programs. Our timestamps go into comments, which other programs should skip.
   - **Pawntale's own format** is one file with the complete PGN inside, plus optional chat, replay settings and theme (D-035).
-- Replay runs at real speed, at a fixed speed or step by step, in 2D, 3D or dramatic mode.
+- Replay runs at real speed, at a fixed speed or step by step, in 2D, in 3D or with the scenes.
 - Chat is not part of a shared game unless the player chooses to include it.
 
 ## The board
@@ -96,16 +96,18 @@ If their needs conflict, the first screen serves families and friends. Professio
 - The top view uses flat symbols, which fade into 3D pieces as the camera tilts (D-018). 3D pieces are hard to tell apart from above.
 - Piece sets, board themes, high contrast, and colours that work for colour-blind players.
 
-## Dramatic mode
+## Scenes for captures
 
 - On a capture, both pieces turn into characters. The attacker walks up and strikes, the defender falls, and the winner turns back into a chess piece.
-- Tone: adventurous and a bit funny, with no blood (D-016). The only exception is the cinema, see below.
-- **Scope control:** six attackers and five possible victims (a king is never captured) make 30 pairs. We start with one attack per attacker and one defeat per victim, 11 animations in total, and add special pairs later.
+- Tone: adventurous and a bit funny, with no blood anywhere (D-071).
+- **Scope control:** six attackers and five possible victims (a king is never captured) make 30 pairs. We started with one attack per attacker and one defeat per victim, 11 animations in total, and the cinema added the other endings.
 - Checkmate gets its own finale.
 - Both sides have the same characters. Light clothes mean White, dark clothes mean Black (D-042). They are made for players from about nine years on, so they look like people and not like toys (D-067).
 - Every character wears its own piece, so that children learn who is who: the horse of the knight, the mitre of the bishop, the battlements of the rook. Each of the six also has a colour and effects of its own.
-- Two lengths (D-044). The full scene takes 4 to 5 seconds, the camera comes close, and pieces in front duck so that everybody can see. It is meant for the child profile. Everyone else gets a short scene of about 2 seconds with a still camera.
-- **The cinema (D-066)** is for adults who ask for it: scenes of 4 to 6.5 seconds with slow motion, black bars and blood. The camera stays far enough to see the battlefield. There are six fates: pierced, cut to pieces, beheaded, struck by lightning, frozen and shattered, or taken to hell. Every attacker knows two of them. It is off by default, a warning comes before it, and the child profile neither offers nor shows it.
+- **Three choices (D-071).** *Plain chess* has no characters and no effects. *Quick scenes* take about 2 seconds with a still camera. *Cinema mode* is the default for everybody: films of 4 to 6.5 seconds with slow motion and black bars. The camera stays far enough to see the battlefield.
+- In cinema mode there are seven endings: thrown to the stars, armour in pieces, turned to stone, struck by lightning, frozen and shattered, carried off by a whirlwind, or taken by a hand from below. Every attacker knows two of them.
+- The game asks at the first start how captures should look, and shows a preview next to the choices (D-072). The same page opens from the settings.
+- The characters have quiet voices without words: a short "hup" before a blow, and a surprised "oh" from the one who loses (D-074). Nobody screams. The voices have a switch of their own.
 - No player loses time to an animation: the next clock starts when it is over (D-057). It can be skipped and is off by default in fast games (D-028).
 
 ## Chat

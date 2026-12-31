@@ -1,47 +1,51 @@
-# The cinema: nobody gets there without the warning, children do not see it at all, and nothing of a scene stays on the
-# board, however it ends.
+# The cinema: the preview in the settings shows it, the child profile keeps it, and nothing of a scene stays on the board,
+# however it ends.
 size 1280 960
 wait 20
 click @settings
 wait 5
 expect @cap_cinema
-click @cap_cinema
+click @set_child
 wait 5
-expect @cinema_warning
-shot warning
-click @cancel
-wait 5
-expect-not @cinema_warning
-click @cap_cinema
-wait 5
-click @cinema_on
+expect @cap_cinema
+click @set_child
 wait 5
 shot settings
-click @set_child
+click @show_preview
 wait 5
-expect-not @cap_cinema
-click @set_child
+expect @scenes_question
+expect-not @scenes_later
+wait 60
+shot preview
+click @cap_plain
+wait 60
+expect-not @set_voices
+shot plain
+click @cap_quick
 wait 5
+expect @set_voices
+click @done
+wait 5
+expect @show_preview
 click @cap_cinema
 wait 5
-click @cinema_on
-wait 5
 click @home
-set turn_board false
 wait 5
 click @next_to_me
 wait 5
+# Nothing is left of the preview.
+expect-board
 click "3D"
 settle
 actors
 moves e4 d5 Nc3 d4 Nf3 h6
 settle
-# Without arms and legs, and then the end in the middle.
-fate Sever
+# Armour in pieces, and then the end in the middle.
+fate Hollow
 square f3 d4
 until @skip 5
 wait 100
-shot sever
+shot hollow
 click @skip
 settle
 expect-board
@@ -56,11 +60,11 @@ until-gone @skip 20
 settle
 expect-board
 # The hand is still there when the player makes the next move.
-fate Hell
+fate Abyss
 square e1 d2
 until @skip 5
 wait 110
-shot hell
+shot abyss
 key Escape
 settle
 expect-board

@@ -5,7 +5,7 @@
 //! up while it plays. Both play in a thread of their own, and the sound device is open only while something sounds, so a
 //! quiet game costs no power.
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     io::Cursor,
     num::NonZero,
     path::Path,
@@ -33,6 +33,16 @@ use crate::{
     place,
     table::{Purpose, Seat, Table},
 };
+
+/// What the characters say. It is short and soft and nobody screams, because it must not frighten anybody. They have no
+/// words, so they need no translation.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Call {
+    /// The effort before a blow.
+    Hup,
+    /// The surprise of the one who loses.
+    Oh,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Sound {
@@ -71,8 +81,19 @@ pub enum Sound {
     Crown,
     /// Leaves of gold for the winner.
     Gold,
+    /// The voice of a character.
+    Voice(Call, Role),
     // Only in the cinema
-    Chop,
+    /// A star in the sky is all that is left of somebody.
+    Star,
+    /// Steel on steel.
+    Clang,
+    /// Armour flies apart and falls on the board.
+    Plates,
+    /// Somebody turns to stone, and the statue breaks.
+    Stone,
+    Crumble,
+    Wind,
     Rumble,
     Thunder,
     Freeze,
@@ -118,7 +139,16 @@ impl Sound {
             Magic => ("magic", 2),
             Crown => ("crown", 1),
             Gold => ("gold", 2),
-            Chop => ("chop", 3),
+            Voice(Call::Hup, Role::Queen) => ("woman_hup", 2),
+            Voice(Call::Oh, Role::Queen) => ("woman_oh", 2),
+            Voice(Call::Hup, _) => ("man_hup", 5),
+            Voice(Call::Oh, _) => ("man_oh", 3),
+            Star => ("star", 2),
+            Clang => ("clang", 3),
+            Plates => ("plates", 2),
+            Stone => ("stone", 2),
+            Crumble => ("crumble", 2),
+            Wind => ("wind", 2),
             Rumble => ("rumble", 1),
             Thunder => ("thunder", 3),
             Freeze => ("freeze", 2),
@@ -139,9 +169,28 @@ impl Sound {
     fn varies(self) -> bool {
         !self.sings() && !matches!(self, Self::Message | Self::Hurry)
     }
+
+    /// How high it is played. Young squires have high voices, and somebody who is as large as a tower has a deep one.
+    fn height(self) -> f32 {
+        match self {
+            Self::Voice(_, Role::Pawn) => 1.12,
+            Self::Voice(_, Role::Bishop) => 0.97,
+            Self::Voice(_, Role::Rook) => 0.9,
+            Self::Voice(_, Role::King) => 0.94,
+            _ => 1.0,
+        }
+    }
+
+    /// All sounds. Many voices share their recordings.
+    fn all() -> impl Iterator<Item = Self> {
+        let calls = [Call::Hup, Call::Oh];
+        let voices = Role::ALL.into_iter().flat_map(move |role| calls.map(|call| Self::Voice(call, role)));
+        ALL.into_iter().chain(voices)
+    }
 }
 
-const ALL: [Sound; 38] = {
+/// All sounds but the voices.
+const ALL: [Sound; 43] = {
     use Sound::*;
     [
         Lift,
@@ -174,7 +223,12 @@ const ALL: [Sound; 38] = {
         Magic,
         Crown,
         Gold,
-        Chop,
+        Star,
+        Clang,
+        Plates,
+        Stone,
+        Crumble,
+        Wind,
         Rumble,
         Thunder,
         Freeze,
@@ -188,7 +242,8 @@ const ALL: [Sound; 38] = {
 /// All files with sounds and instruments, as they are called in the folder of the assets.
 pub fn files() -> impl Iterator<Item = String> {
     let takes = |(name, count)| (1..=count).map(move |n| format!("sounds/{name}-{n}.ogg"));
-    ALL.into_iter().map(Sound::files).flat_map(takes).chain(music::files().map(|name| format!("music/{name}")))
+    let names: BTreeSet<_> = Sound::all().map(Sound::files).collect();
+    names.into_iter().flat_map(takes).chain(music::files().map(|name| format!("music/{name}")))
 }
 
 /// Reads one recording: left and right in turn, [`RATE`] times in a second.
@@ -226,6 +281,8 @@ enum Order {
 pub struct Sounds {
     /// From 0 to 1. Zero is off.
     effects: f32,
+    /// The characters may be heard.
+    voices: bool,
     music: f32,
     to: Option<Sender<Order>>,
 }
@@ -233,7 +290,7 @@ pub struct Sounds {
 impl Default for Sounds {
     /// Silent until `start`.
     fn default() -> Self {
-        Self { effects: 0.0, music: 0.0, to: None }
+        Self { effects: 0.0, voices: true, music: 0.0, to: None }
     }
 }
 
@@ -260,8 +317,8 @@ impl Sounds {
     }
 
     /// Takes over what the settings say. The ear hears loudness in steps of a factor, so the numbers are squared.
-    pub fn set(&mut self, effects: f32, music: f32) {
-        self.effects = EFFECTS * effects * effects;
+    pub fn set(&mut self, effects: f32, voices: bool, music: f32) {
+        (self.effects, self.voices) = (EFFECTS * effects * effects, voices);
         let music = MUSIC * music * music;
         if (self.music - music).abs() > 0.0005 {
             self.music = music;
@@ -277,7 +334,8 @@ impl Sounds {
 
     /// `side` goes from -1 (left) to 1 (right).
     pub fn play_at(&self, sound: Sound, pitch: f32, side: f32) {
-        if let Some(to) = self.to.as_ref().filter(|_| self.effects > 0.0) {
+        let silent = self.effects == 0.0 || matches!(sound, Sound::Voice(..)) && !self.voices;
+        if let Some(to) = self.to.as_ref().filter(|_| !silent) {
             let _ = to.send(Order::Play(sound, pitch, side, self.effects));
         }
     }
@@ -358,7 +416,7 @@ impl Stage {
         match order {
             Order::Play(sound, pitch, side, loud) => {
                 self.open();
-                let (mut pitch, mut loud) = (pitch, loud);
+                let (mut pitch, mut loud) = (pitch * sound.height(), loud);
                 if sound.varies() {
                     pitch *= self.dice.between(0.97, 1.03);
                     loud *= self.dice.between(0.85, 1.0);
@@ -612,7 +670,7 @@ mod tests {
     #[test]
     fn no_recording_is_played_twice_in_a_row() {
         let mut stage = Stage::new(3);
-        for sound in ALL {
+        for sound in Sound::all() {
             let count = sound.files().1;
             let takes: Vec<_> = (0..60).map(|_| stage.choose(sound)).collect();
             assert!(count == 1 || takes.windows(2).all(|t| t[0] != t[1]), "{sound:?}: {takes:?}");
@@ -628,7 +686,7 @@ mod tests {
             .init_resource::<Table>()
             .init_resource::<View>()
             .init_resource::<Theatre>()
-            .insert_resource(Sounds { effects: 1.0, music: 0.0, to: Some(to) })
+            .insert_resource(Sounds { effects: 1.0, voices: true, music: 0.0, to: Some(to) })
             .add_systems(Update, noises);
         let heard = |app: &mut App| {
             app.update();

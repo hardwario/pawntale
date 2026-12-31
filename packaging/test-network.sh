@@ -26,7 +26,7 @@ play() { # <cable|vpn> <ema|jonas> <number of the computer>
     docker run --rm --cap-add NET_ADMIN --network "pawntale-$1" -v "$project/tests:/tests:ro" -v "$to:/pictures" -e RUST_LOG=error pawntale-network sh -euc "
         ip route del default
         if [ $1 = vpn ]; then ip link add vpn0 type dummy; ip addr add 10.99.0.$3/24 dev vpn0; ip link set vpn0 up; ip route add default dev vpn0; fi
-        mkdir /tmp/data; echo '{\"language\":\"English\"}' >/tmp/data/settings.json; chown -R player /tmp/data
+        mkdir /tmp/data; echo '{\"language\":\"English\",\"asked\":true}' >/tmp/data/settings.json; chown -R player /tmp/data
         setpriv --reuid=1000 --regid=1000 --clear-groups env HOME=/home/player PAWNTALE_DATA=/tmp/data \
             xvfb-run -a -s '-screen 0 1280x800x24' timeout ${LIMIT:-300} pawntale --stage /tests/pairs/nearby-$2.txt /pictures >/pictures/log.txt 2>&1" || code=$?
     if [ $code = 0 ]; then echo "ok      $1, $2"; else echo "FAILED  $1, $2, see $to/log.txt"; fi

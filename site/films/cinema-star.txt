@@ -1,0 +1,21 @@
+# The cinema: a pawn sends the queen to the stars.
+size 1280 800
+set captures Cinema
+fate Throw
+wait 20
+click @next_to_me
+wait 5
+click "3D"
+settle
+actors
+moves e4 d5 exd5 Qxd5 c4 a6
+settle
+bare 0 0 1280 800
+wait 20
+film film
+wait 6
+moves cxd5
+until @skip 5
+until-gone @skip 20
+wait 20
+cut

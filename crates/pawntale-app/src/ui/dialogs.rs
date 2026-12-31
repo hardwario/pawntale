@@ -14,7 +14,7 @@ use super::{
     sound,
 };
 use crate::{
-    settings::{Captures, Friend, Side},
+    settings::{Friend, Side},
     texts::fill,
 };
 
@@ -42,7 +42,6 @@ pub fn draw(ctx: &egui::Context, s: &mut Shared, _icons: &Icons) {
         Dialog::PlayFrom => play_from(ui, s),
         Dialog::Terms => super::invite::terms_dialog(ui, s),
         Dialog::Block => block(ui, s),
-        Dialog::Cinema => cinema(ui, s),
     });
     // Opened with the keyboard: the main button is ready for Enter.
     if new
@@ -229,25 +228,6 @@ fn resign(ui: &mut Ui, s: &mut Shared) {
     if question(ui, s, t.resign_sure, "", t.resign, t.cancel) {
         s.table.resign();
     }
-}
-
-/// The warning before the cinema. Its main button is the one that changes nothing, so that nobody gets there by accident.
-fn cinema(ui: &mut Ui, s: &mut Shared) {
-    let t = s.t();
-    ui.label(title(t.cinema_title));
-    ui.label(strong(t.cinema_warning).color(GOLD));
-    ui.label(text(t.cinema_more));
-    ui.label(small(t.cinema_light));
-    ui.add_space(6.0);
-    ui.horizontal_wrapped(|ui| {
-        if s.hit(ui.button(t.cinema_on), Act::Yes) {
-            s.settings.captures = s.settings.allowed(Captures::Cinema);
-            s.nav.dialog = None;
-        }
-        if s.hit(primary(ui, t.cancel), Act::No) {
-            s.nav.dialog = None;
-        }
-    });
 }
 
 fn leave(ui: &mut Ui, s: &mut Shared, to: Screen) {

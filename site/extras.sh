@@ -15,11 +15,12 @@ ffmpeg -y -loglevel error -i "$media/music.wav" -c:a aac -b:a 128k -movflags +fa
 export PAWNTALE_ASSETS=$PWD/assets RUST_LOG=error
 end=$PWD/target/site/work/end
 rm -rf "$end"; mkdir -p "$end/data"
+echo '{"asked":true}' >"$end/data/settings.json"
 PAWNTALE_DATA=$end/data target/debug/pawntale --stage site/films/end.stage "$end" >"$end/log.txt" 2>&1 & last=$!
 take() { # <language of the game> <short name>
     local out=$PWD/target/site/work/analysis-$2
     rm -rf "$out"; mkdir -p "$out/data"
-    echo "{\"language\":\"$1\"}" >"$out/data/settings.json"
+    echo "{\"language\":\"$1\",\"asked\":true}" >"$out/data/settings.json"
     PAWNTALE_DATA=$out/data target/debug/pawntale --stage site/films/analysis.stage "$out" >"$out/log.txt" 2>&1
     cwebp -quiet -q 84 -m 6 -resize 1280 0 "$out/analysis.png" -o "$media/analysis-$2.webp"
 }

@@ -1,6 +1,5 @@
-# The cinema without blood: the queen freezes the knight and kicks it to pieces.
+# The cinema: the queen freezes the knight and kicks it to pieces.
 size 1280 800
-set turn_board false
 set captures Cinema
 fate Freeze
 wait 20

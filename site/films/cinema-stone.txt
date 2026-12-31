@@ -1,21 +1,20 @@
-# The cinema without blood: a hand from below takes the queen.
+# The cinema: the knight turns the bishop to stone, and breaks the statue.
 size 1280 800
-set turn_board false
 set captures Cinema
-fate Hell
+fate Stone
 wait 20
 click @next_to_me
 wait 5
 click "3D"
 settle
 actors
-moves e4 e5 d3 Qg5 h3 Qd2
+moves Nc3 e6 Ne4 Bd6 h3 a6
 settle
 bare 0 0 1280 800
 wait 20
 film film
 wait 6
-moves Kxd2
+moves Nxd6+
 until @skip 5
 until-gone @skip 20
 wait 20

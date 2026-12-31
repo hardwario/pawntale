@@ -2,7 +2,6 @@
 size 1280 900
 set name Ema
 set guest Jonas
-set turn_board false
 set captures Plain
 wait 20
 set theme Wood

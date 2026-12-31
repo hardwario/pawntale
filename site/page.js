@@ -77,7 +77,7 @@ $('.cast').addEventListener('change', act);
 $('#again').addEventListener('click', act);
 if (!calm) watch(scene, () => shown || act(), () => scene.pause(), 0.6);
 
-// The cinema: three films, one after another, so that never more than one of them flashes. A title starts its film or stops
+// The cinema: six films, one after another, so that never more than one of them flashes. A title starts its film or stops
 // them all.
 const acts = [...document.querySelectorAll('.act')].map((place) => ({ place, film: place.querySelector('video'), title: place.querySelector('button') }));
 const visible = new Set();

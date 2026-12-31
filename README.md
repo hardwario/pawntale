@@ -19,7 +19,7 @@ Play next to each other, across the house or across the world. No account, no ad
 
 <br>
 
-<img src="docs/images/checkmate.webp" width="800" alt="A film of a 3D chessboard. A knight takes the queen, and both turn into characters for a moment. Then a rook gives checkmate, and the king sits down and loses his crown.">
+<img src="docs/images/checkmate.webp" width="800" alt="A film of a 3D chessboard. A knight takes the queen, and both turn into characters for a moment. Then a rook gives checkmate, the king loses his crown, and a hand from below takes him.">
 
 <sub>The end of Paul Morphy's most famous game, Paris 1858, played by the pieces themselves.</sub>
 
@@ -29,7 +29,7 @@ Play next to each other, across the house or across the world. No account, no ad
 
 Because most of them are made for climbing a ranking. Pawntale is made for **the people you know**: your daughter at the kitchen table, your brother in the next room, your friend abroad.
 
-- 🎭 **Captures are little scenes.** Knights in armour, a bishop with his staff and a queen with dark magic play them out, without blood. Too much? Make them shorter, or switch them off. Not enough? Adults can switch on the **cinema**, where it storms, burns and bleeds.
+- 🎭 **Captures are little films.** A bishop calls down lightning, a queen turns her victim to ice, and a pawn sends the queen to the stars. All of it without blood. The first start asks what you like: **cinema mode**, **quick scenes** of two seconds, or **plain chess** with no characters at all.
 - 🔌 **You connect straight to each other.** Nobody has to sign up. On the home network it works without internet.
 - 🧒 **Children are safe by default.** In the child profile, the chat has only ready-made phrases and emoji, and the other player never sees the internet address.
 - ♟️ **It is serious chess underneath.** All the rules, real clocks, Stockfish 19, analysis, PGN.
@@ -46,7 +46,7 @@ Because most of them are made for climbing a ranking. Pawntale is made for **the
 <td><img src="docs/images/analysis.webp" alt="A finished game with computer analysis, a graph and arrows on the board"><br><b>Learn from your games.</b> Stockfish finds the mistakes and shows what was better.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/images/cinema.webp" alt="Three pictures: a bishop calls lightning down on a knight, a queen kicks a frozen knight to pieces, and a red hand from a burning hole takes a queen in front of a king"><br><b>The cinema, for grown-ups.</b> Storm, ice and hell, and there is blood in it too. It is off until you switch it on and confirm a warning, and the child profile does not have it.</td>
+<td colspan="2"><img src="docs/images/cinema.webp" alt="Three pictures: a bishop calls lightning down on a knight, a queen breaks a frozen knight into pieces, and a purple whirlwind lifts a bishop off the board"><br><b>Cinema mode.</b> Storm, ice, a whirlwind and four more endings. You can skip each film, or choose something calmer in the settings, where a preview shows the difference.</td>
 </tr>
 </table>
 
@@ -54,13 +54,13 @@ Because most of them are made for climbing a ranking. Pawntale is made for **the
 
 | | |
 |---|---|
-| 🏠 **At one computer** | The board turns to the player on move, and the clock waits until it has turned |
+| 🏠 **At one computer** | Two people share the board. If you like, it turns to the player on move, and the clock waits until it has turned |
 | 📡 **Nearby** | Players on the same network see each other by name. This needs no internet |
 | 🌍 **Far away** | Send an invitation as text or as a picture (QR code). Moves and chat go from player to player, encrypted |
 | 🤖 **Against the computer** | Ten levels. The first five are our own player, who makes mistakes on purpose. The others are Stockfish |
 | ⏱️ **Clocks** | None at all, ready-made ones, or your own, with an increment or a delay |
 | 🧠 **For serious players** | Chess960, premoves, typed moves, variations and comments, arrows, opening names, a library with search, a position editor, PGN and FEN |
-| 🎵 **Sound** | Calm music for concentration, which the game makes up as it plays, and pieces that sound like wood. Each has its own switch |
+| 🎵 **Sound** | Calm music for concentration, which the game makes up as it plays, pieces that sound like wood, and characters with voices. Each has its own switch |
 | 🎬 **Replays** | Every game is saved. Watch it again in real time, or share it as one file |
 | ♿ **For everybody** | Complete control by keyboard, screen readers, larger texts, calmer pictures, a high-contrast board |
 | 🗣️ **Languages** | English and Czech |

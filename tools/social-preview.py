@@ -30,7 +30,7 @@ def font(file, size, **axes):
 
 shutil.rmtree(WORK, ignore_errors=True)
 (WORK / "data").mkdir(parents=True)
-(WORK / "data/settings.json").write_text('{"language":"English"}')
+(WORK / "data/settings.json").write_text('{"language":"English","asked":true}')
 env = os.environ | {"PAWNTALE_DATA": str(WORK / "data"), "PAWNTALE_ASSETS": str(ROOT / "assets"), "PAWNTALE_SCALE": "2", "RUST_LOG": "error"}
 script = ROOT / "tests/readme/social.txt"
 subprocess.run([ROOT / "target/debug/pawntale", "--stage", script, WORK], check=True, env=env, stdout=subprocess.DEVNULL)

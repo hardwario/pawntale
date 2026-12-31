@@ -1,7 +1,6 @@
-# The checkmate at the end of a dramatic game: the long capture, then everybody looks at the king.
+# The checkmate at the end of a game with scenes: the capture, then everybody looks at the king.
 size 1280 800
-set turn_board false
-set captures Full
+set captures Cinema
 wait 20
 click @next_to_me
 wait 5

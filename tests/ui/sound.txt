@@ -1,6 +1,5 @@
 # Music and sound effects can be switched off separately: with the button, with shortcuts, and in the settings.
 size 1280 800
-set turn_board false
 set control null
 wait 20
 shot home
