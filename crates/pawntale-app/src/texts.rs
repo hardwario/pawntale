@@ -402,6 +402,7 @@ texts! {
     set_show_moves: "Show where a piece can move", "Ukazovat, kam figura může";
     set_coordinates: "Letters and numbers around the board", "Písmena a čísla kolem šachovnice";
     set_premoves: "Plan a move while the other player thinks", "Připravit tah, zatímco soupeř přemýšlí";
+    set_premoves_more: "It is played at once, even if it is not a good move any more.", "Zahraje se hned po soupeřově tahu, i když už to nebude dobrý tah.";
     set_colours: "Colours of the board", "Barvy šachovnice";
     theme_night: "Night", "Noc";
     theme_wood: "Wood", "Dřevo";

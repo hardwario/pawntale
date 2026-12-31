@@ -127,19 +127,8 @@ impl List<'_> {
             }
             let color = if now { BG } else { TEXT };
             let san = format!("{}{}", step.san, glyphs(&self.tree.node(id).glyphs));
-            draw_move(ui, self.icons, step, &san, place, color);
-            if self.times
-                && let Some(d) = step.timing.thought
-            {
-                let color = if now { BG } else { MUTED };
-                ui.painter().text(
-                    place.right_center() - vec2(6.0, 0.0),
-                    Align2::RIGHT_CENTER,
-                    seconds(d),
-                    plain(12.5),
-                    color,
-                );
-            }
+            let time = self.times.then(|| step.timing.thought.map(seconds).unwrap_or_default());
+            draw_move(ui, self.icons, step, &san, time, place, color);
         }
     }
 
@@ -212,19 +201,45 @@ impl List<'_> {
     }
 }
 
-/// One move in both notations: the piece with its squares, then the standard form.
-pub fn draw_move(ui: &Ui, icons: &Icons, step: &Step, san: &str, r: egui::Rect, color: Color32) {
-    let (x, y) = (r.min.x + 4.0, r.center().y);
+/// One move in both notations: the piece with its squares, then the standard form. In a list with times, the columns stand
+/// closer together, and how long the move took comes at the end. The time is empty if nobody knows it.
+pub fn draw_move(ui: &Ui, icons: &Icons, step: &Step, san: &str, time: Option<String>, r: egui::Rect, color: Color32) {
+    let (x, y, p) = (r.min.x + 4.0, r.center().y, ui.painter());
     icons.paint(ui, step.side, step.role, egui::Rect::from_center_size(pos2(x + 11.0, y), vec2(23.0, 23.0)));
     // Letters have different widths, so each part has its own column and the arrows stay in line.
+    let [from, arrow, to, last] = if time.is_some() { [25.0, 52.0, 60.0, 85.0] } else { [26.0, 57.0, 68.0, 100.0] };
     for (dx, align, text) in [
-        (26.0, Align2::LEFT_CENTER, step.from.to_string().to_uppercase()),
-        (57.0, Align2::CENTER_CENTER, "→".to_owned()),
-        (68.0, Align2::LEFT_CENTER, step.to.to_string().to_uppercase()),
+        (from, Align2::LEFT_CENTER, step.from.to_string().to_uppercase()),
+        (arrow, Align2::CENTER_CENTER, "→".to_owned()),
+        (to, Align2::LEFT_CENTER, step.to.to_string().to_uppercase()),
     ] {
-        ui.painter().text(pos2(x + dx, y), align, text, plain(15.0), color);
+        p.text(pos2(x + dx, y), align, text, plain(15.0), color);
     }
-    ui.painter().text(pos2(x + 100.0, y), Align2::LEFT_CENTER, san, bold(15.0), color);
+    let (start, end) = (x + last, r.max.x - 6.0);
+    // Something like `exd8=Q#??` can be too long for a narrow window.
+    let fitted = |size: f32| {
+        let long = p.layout_no_wrap(san.to_owned(), bold(size), color);
+        let room = (end - start) / long.size().x;
+        if room < 1.0 { p.layout_no_wrap(san.to_owned(), bold(size * room), color) } else { long }
+    };
+    let put = |galley: std::sync::Arc<egui::Galley>, x: f32, y: f32| {
+        p.galley(pos2(x, y - galley.size().y / 2.0), galley, color);
+    };
+    let Some(time) = time.filter(|t| !t.is_empty()) else { return put(fitted(15.0), start, y) };
+    let quiet = if color == TEXT { MUTED } else { color };
+    let clock = |size: f32| p.layout_no_wrap(time.clone(), plain(size), quiet);
+    let (name, beside) = (fitted(15.0), clock(12.5));
+    if name.size().x + 5.0 + beside.size().x <= end - start {
+        put(name, start, y);
+        let left = end - beside.size().x;
+        put(beside, left, y);
+    } else {
+        // No room next to each other, so the time goes below.
+        let below = clock(10.5);
+        let left = end - below.size().x;
+        put(fitted(13.0), start, y - 6.0);
+        put(below, left, y + 8.0);
+    }
 }
 
 /// Pieces in a row, close to each other.
@@ -235,4 +250,57 @@ pub fn pieces(ui: &Ui, icons: &Icons, side: Side, all: &[Role], at: egui::Pos2) 
         x += if role == Role::Pawn { 13.0 } else { 17.0 };
     }
     x
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pawntale_core::Timing;
+
+    /// Long moves with long times and every mark: nothing in a line may run into its neighbour or over the edge.
+    #[test]
+    fn a_line_has_room_for_its_mark_and_its_time() {
+        let ctx = egui::Context::default();
+        theme(&ctx);
+        let icons = Icons::load(&ctx);
+        let moves =
+            "e4 d5 exd5 c6 dxc6 a6 cxb7 h6 bxa8=Q g6 Qxa6 Bg7 Nf3 Bxb2 Nh4 Bxa1 Nxg6 fxg6 Bd3 Rh7 Bxg6+ Rf7 Bxf7+ Kxf7";
+        for (times, width) in
+            [(false, 345.0), (false, 388.0), (true, 345.0), (true, 424.0), (true, 436.0), (true, 700.0)]
+        {
+            for (seconds, mark) in [(7, 4), (7, 3), (754, 4), (754, 6), (59, 0)] {
+                let mut tree = Tree::default();
+                let mut at = ROOT;
+                for san in moves.split(' ') {
+                    let m = tree.read_move(at, san).expect("a possible move");
+                    let timing = Timing { thought: Some(Duration::from_secs(seconds)), ..Timing::default() };
+                    at = tree.add(at, m, timing).expect("a legal move");
+                    tree.node_mut(at).glyphs = vec![mark];
+                }
+                let screen = egui::Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 600.0));
+                let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+                let list = List { tree: &tree, at, icons: &icons, times, height: 600.0, empty: "" };
+                let mut list = Some(list);
+                let out = ctx.run_ui(input, |ui| {
+                    if let Some(list) = list.take() {
+                        list.show(ui);
+                    }
+                });
+                let mut texts = vec![];
+                for shape in &out.shapes {
+                    if let egui::Shape::Text(t) = &shape.shape {
+                        texts.push((t.visual_bounding_rect(), t.galley.text().to_owned()));
+                    }
+                }
+                out.drop_without_applying_deltas();
+                assert!(texts.len() > 60, "{} texts", texts.len());
+                for (i, (a, x)) in texts.iter().enumerate() {
+                    assert!(a.max.x <= width, "{x} runs over the edge");
+                    for (b, y) in &texts[i + 1..] {
+                        assert!(!a.shrink(0.5).intersects(b.shrink(0.5)), "{x} runs into {y} ({width}, {seconds} s)");
+                    }
+                }
+            }
+        }
+    }
 }

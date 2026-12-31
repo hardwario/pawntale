@@ -1,5 +1,11 @@
 # Changes
 
+## 1.5.1
+
+- **Nobody moves before it is their turn any more.** Until now, you could plan a move while the other player was still thinking, and the game played it at once. Children did that too quickly and lost pieces. Planning is off now, also if you have played an older version. If you like it, switch it on in the settings: *Plan a move while the other player thinks*
+- In the list of moves, marks such as ?? do not run into the time any more
+- It plays together with versions 1.1.0 to 1.5.0
+
 ## 1.5.0
 
 - **Four new sets of characters**, besides the knights. *Samurai* with a castle tower for the rook, *vikings* with a palisade of oak logs, *robots* whose eyes and swords glow, and *Greek legends*, where the rook is the Minotaur, the queen wears a crown of golden snakes, and the king holds a bolt of lightning. Everybody still wears their own chess piece, so you always see who is who

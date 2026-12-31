@@ -427,7 +427,8 @@ pub fn move_panel(ui: &mut Ui, s: &mut Shared, icons: &Icons, height: f32) {
         if !open {
             if let Some(step) = s.table.tree().step(s.table.at) {
                 let x = r.min.x + 90.0;
-                moves::draw_move(ui, icons, step, &step.san, Rect::from_min_max(pos2(x, r.min.y), r.max), TEXT);
+                let place = Rect::from_min_max(pos2(x, r.min.y), r.max);
+                moves::draw_move(ui, icons, step, &step.san, None, place, TEXT);
             }
             return;
         }

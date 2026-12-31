@@ -124,7 +124,7 @@ impl Table {
             captures: None,
             file: None,
             unsaved: false,
-            premoves: true,
+            premoves: false,
             version: 1,
             round: 1,
             change: Change::Jump,
@@ -747,8 +747,22 @@ mod tests {
     }
 
     #[test]
+    fn nobody_plans_a_move_without_asking_for_it() {
+        let mut t = table("e4", [Seat::Here, Seat::Far]);
+        assert!(!t.can_grab(Square::E4) && !t.grab(Square::E4), "pieces stay on the board while the other one thinks");
+        t.click(Square::E4, T);
+        t.click(Square::D5, T);
+        assert_eq!((t.selected, t.premove), (None, None));
+        let reply = t.tree().read_move(t.at, "d5").unwrap();
+        t.receive(reply, None, T);
+        assert_eq!(t.game.len(), 2, "the answer waits for the player");
+        assert!(t.can_grab(Square::E4));
+    }
+
+    #[test]
     fn premove_is_played_when_it_becomes_possible() {
         let mut t = table("e4", [Seat::Here, Seat::Far]);
+        t.premoves = true;
         t.click(Square::E4, T);
         t.click(Square::D5, T);
         assert_eq!((t.premove, t.game.len()), (Some((Square::E4, Square::D5)), 1));
@@ -758,6 +772,7 @@ mod tests {
         assert!(matches!(t.wishes[..], [Wish::Move { .. }]), "the other computer hears about it");
         // Impossible premoves disappear.
         let mut t = table("e4", [Seat::Here, Seat::Far]);
+        t.premoves = true;
         t.click(Square::E4, T);
         t.click(Square::D5, T);
         let reply = t.tree().read_move(t.at, "a6").unwrap();

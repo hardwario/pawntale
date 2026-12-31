@@ -100,6 +100,9 @@ pub struct Settings {
     pub start_in_3d: bool,
     pub show_moves: bool,
     pub coordinates: bool,
+    /// Moves can be planned while the other player thinks. Off, because children plan them too quickly (D-076). Up to version
+    /// 1.5.0 it was on for everybody, so the old name in the file does not count any more.
+    #[serde(rename = "plan_moves")]
     pub premoves: bool,
     /// Effects, and the background music. The volumes go from 0 to 1.
     pub sound: bool,
@@ -145,7 +148,7 @@ impl Default for Settings {
             start_in_3d: false,
             show_moves: true,
             coordinates: true,
-            premoves: true,
+            premoves: false,
             sound: true,
             sound_volume: 0.8,
             voices: true,
@@ -251,6 +254,9 @@ mod tests {
             let s = read(&format!(r#"{{"captures":"{old}","turn_board":true}}"#));
             assert_eq!((s.captures, s.turn_board, s.asked), (new, false, false), "{old}");
         }
+        // Planned moves were on for everybody until 1.5.0, and now somebody has to switch them on.
+        assert!(!read(r#"{"premoves":true,"asked":true}"#).premoves);
+        assert!(read(r#"{"plan_moves":true,"asked":true}"#).premoves);
         // What somebody has chosen since then stays, and an older version can still read it.
         let cast = Cast::Vikings;
         let own = Settings { captures: Captures::Quick, cast, turn_board: true, asked: true, ..Settings::default() };

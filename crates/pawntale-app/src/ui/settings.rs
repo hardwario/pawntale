@@ -70,8 +70,9 @@ fn left(ui: &mut Ui, s: &mut Shared) {
         toggle(ui, &mut s.settings.turn_board, t.set_turn);
         toggle(ui, &mut s.settings.start_in_3d, t.set_3d);
         toggle(ui, &mut s.settings.show_moves, t.set_show_moves);
-        toggle(ui, &mut s.settings.premoves, t.set_premoves);
         toggle(ui, &mut s.settings.coordinates, t.set_coordinates);
+        toggle(ui, &mut s.settings.premoves, t.set_premoves);
+        ui.label(small(t.set_premoves_more));
         ui.label(text(t.set_colours));
         ui.horizontal_wrapped(|ui| {
             let names = [

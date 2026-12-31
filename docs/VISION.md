@@ -70,7 +70,7 @@ If their needs conflict, the first screen serves families and friends. Professio
 - Replay with variations and comments, arrows and square highlights
 - Analysis with Stockfish or another UCI engine
 - Opening names, game library with search
-- Premoves, Chess960
+- Premoves (off until somebody switches them on, D-076), Chess960
 
 **Later ideas:** spectators, puzzles, lessons for children, tournament mode, electronic boards.
 

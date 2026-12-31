@@ -299,6 +299,10 @@ fn follow_settings(
 ) {
     if table.premoves != settings.premoves {
         table.premoves = settings.premoves;
+        // A move that is planned already goes, too.
+        if !table.premoves {
+            table.let_go();
+        }
     }
     if view.calm != settings.calm {
         view.calm = settings.calm;
