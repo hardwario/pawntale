@@ -373,6 +373,12 @@ def page(template: str, t: dict, known: dict) -> str:
         "films": html.escape(json.dumps(films, ensure_ascii=False, separators=(",", ":"))),
         "attackers": strip("hero", NAMES, FIRST[0]),
         "prey": strip("victim", NAMES[:5], FIRST[1]),
+        "flags": "".join(f'<label><input type="radio" name="army" value="{x}"{" checked" if not i else ""}>{html.escape(name)}</label>' for i, (x, name, _) in enumerate(t["army_list"])),
+        "parade": "".join(
+            f'<figure data-army="{x}"><img src="{addresses[f"army-{x}.webp"]}" alt="{html.escape(name + ": " + t["army_picture"])}" width="1600" height="576" loading="lazy">'
+            f"<figcaption>{html.escape(what)}</figcaption></figure>"
+            for x, name, what in t["army_list"]
+        ),
         "level_names": html.escape(json.dumps(t["levels"], ensure_ascii=False)),
         "opponents": '<svg><use href="#knight"/></svg>',
         "children_items": items("children_list"),

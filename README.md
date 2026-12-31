@@ -30,6 +30,7 @@ Play next to each other, across the house or across the world. No account, no ad
 Because most of them are made for climbing a ranking. Pawntale is made for **the people you know**: your daughter at the kitchen table, your brother in the next room, your friend abroad.
 
 - 🎭 **Captures are little films.** A bishop calls down lightning, a queen turns her victim to ice, and a pawn sends the queen to the stars. All of it without blood. The first start asks what you like: **cinema mode**, **quick scenes** of two seconds, or **plain chess** with no characters at all.
+- 🥷 **Five sets of characters.** Knights, samurai, vikings, robots or Greek legends: you choose who fights on your board.
 - 🔌 **You connect straight to each other.** Nobody has to sign up. On the home network it works without internet.
 - 🧒 **Children are safe by default.** In the child profile, the chat has only ready-made phrases and emoji, and the other player never sees the internet address.
 - ♟️ **It is serious chess underneath.** All the rules, real clocks, Stockfish 19, analysis, PGN.
@@ -47,6 +48,9 @@ Because most of them are made for climbing a ranking. Pawntale is made for **the
 </tr>
 <tr>
 <td colspan="2"><img src="docs/images/cinema.webp" alt="Three pictures: a bishop calls lightning down on a knight, a queen breaks a frozen knight into pieces, and a purple whirlwind lifts a bishop off the board"><br><b>Cinema mode.</b> Storm, ice, a whirlwind and four more endings. You can skip each film, or choose something calmer in the settings, where a preview shows the difference.</td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/images/sets.webp" alt="Four armies on a chessboard: samurai, vikings, robots and figures of Greek legends, each with a pawn, a knight and a queen in light colours and a king, a bishop and a rook in dark ones"><br><b>Choose your army.</b> Samurai, vikings, robots and Greek legends, besides the knights. Everybody wears their own chess piece, so you always see who is who.</td>
 </tr>
 </table>
 
@@ -131,7 +135,7 @@ Written in [Rust](https://www.rust-lang.org). [Bevy](https://bevy.org) draws the
 - ⭐ **Give it a star** if you like the idea. It helps others to find the game.
 - 🐞 **[Report](https://github.com/hardwario/pawntale/issues)** what does not work, or what your children found confusing.
 - 🌐 **Translate it.** All texts are in [one file](crates/pawntale-app/src/texts.rs).
-- 🎨 **Draw or model.** We would love more characters and sets of pieces.
+- 🎨 **Draw or model.** We would love more characters and sets of pieces. [How ours are made](tools/characters)
 - 🦀 **Write code.** [CONTRIBUTING.md](CONTRIBUTING.md) explains how, and the [tracker](docs/TRACKER.md) lists what is planned and why things are the way they are.
 
 ## Who makes it

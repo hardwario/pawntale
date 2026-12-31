@@ -31,9 +31,9 @@ use pawntale_core::{
 use crate::{
     board::Piece,
     camera::{PLAIN, SKY, SUN, View, place, smooth},
-    costume::{self, FILES, ROLES, build, finishes, glow},
+    costume::{self, ROLES, build, finishes, glow},
     effects::{self, Bit, Lay, Sparks, Sprite, Way, dice, round},
-    settings::Captures,
+    settings::{Captures, Cast, Settings},
     sound::{Call, Sound, Sounds},
 };
 use cinema::{Break, Props, Rubble, Skin, skins};
@@ -47,7 +47,7 @@ const CHEST: f32 = 1.0;
 pub fn plugin(app: &mut App) {
     app.add_plugins(effects::plugin)
         .init_resource::<Theatre>()
-        .add_systems(Update, (hire, rehearse, mood, falling).run_if(resource_exists::<Wardrobe>))
+        .add_systems(Update, (recast, hire, rehearse, mood, falling).chain().run_if(resource_exists::<Wardrobe>))
         .add_systems(Update, (cinema::break_up, cinema::tumble, cinema::grasp).chain().after(act))
         .add_systems(PostUpdate, follow.after(TransformSystems::Propagate).before(effects::weave));
 }
@@ -337,7 +337,11 @@ type Look = [Handle<StandardMaterial>; 4];
 
 #[derive(Resource)]
 pub struct Wardrobe {
+    /// The set that is here, or on its way. Only one is loaded, because the pictures are large.
+    cast: Cast,
     files: [Handle<Gltf>; 6],
+    /// The characters of this set have been put behind the scenes.
+    hired: bool,
     /// How everybody looks, and the stones in their staffs. Empty until the files are here.
     looks: HashMap<(Side, Role), [Look; 2]>,
     /// The colours are in the shapes. There is one for every skin.
@@ -348,12 +352,13 @@ pub struct Wardrobe {
 
 pub fn load(
     mut commands: Commands,
-    server: Res<AssetServer>,
+    (server, settings): (Res<AssetServer>, Res<Settings>),
     mut meshes: ResMut<Assets<Mesh>>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let files = FILES.map(|c| server.load(format!("characters/{c}.glb")));
+    let cast = settings.cast;
+    let files = costume::files(cast).map(|f| server.load(f));
     let painted = materials.add(StandardMaterial {
         // The picture says how much of both a place has.
         metallic_roughness_texture: Some(images.add(finishes())),
@@ -370,7 +375,27 @@ pub fn load(
     commands.insert_resource(sparks);
     let rubble = Rubble::new(&mut commands, &mut meshes, painted[0].clone());
     commands.insert_resource(rubble);
-    commands.insert_resource(Wardrobe { files, looks: HashMap::new(), painted, rock, props });
+    commands.insert_resource(Wardrobe { cast, files, hired: false, looks: HashMap::new(), painted, rock, props });
+}
+
+/// Sends everybody home and calls the other set, once no scene is playing.
+fn recast(
+    mut commands: Commands,
+    server: Res<AssetServer>,
+    settings: Res<Settings>,
+    theatre: Res<Theatre>,
+    mut wardrobe: ResMut<Wardrobe>,
+    actors: Query<Entity, With<Actor>>,
+) {
+    if wardrobe.cast == settings.cast || theatre.busy() {
+        return;
+    }
+    for e in &actors {
+        commands.entity(e).despawn();
+    }
+    let files = costume::files(settings.cast).map(|f| server.load(f));
+    (wardrobe.cast, wardrobe.files, wardrobe.hired) = (settings.cast, files, false);
+    wardrobe.looks.clear();
 }
 
 /// Makes the pictures of all figures ready for the graphics card. There are 24 large ones, so it happens at the same time.
@@ -386,6 +411,8 @@ fn develop(files: &[&Gltf], looks: &Assets<GltfMaterial>, images: &mut Assets<Im
         }
     }
     let grain = costume::grain();
+    // Whoever comes back quickly may still have theirs on the graphics card.
+    all.retain(|(id, _)| images.get(*id).is_some_and(|i| i.data.is_some()));
     let taken = all.into_iter().filter_map(|(id, paint)| Some((id, paint, std::mem::take(&mut *images.get_mut(id)?))));
     let mut taken: Vec<_> = taken.collect();
     std::thread::scope(|work| {
@@ -417,7 +444,6 @@ fn hire(
     actors: Query<(Entity, &mut Actor)>,
     theatre: Res<Theatre>,
     mut redraw: MessageWriter<RequestRedraw>,
-    mut done: Local<bool>,
 ) {
     // The app sleeps when nothing happens, but not before everybody has arrived. If a file is missing, nobody comes:
     // the game goes on with plain captures and must not wait for ever.
@@ -425,10 +451,10 @@ fn hire(
     {
         redraw.write(RequestRedraw);
     }
-    if *done || !wardrobe.files.iter().all(|h| server.is_loaded_with_dependencies(h)) {
+    if wardrobe.hired || !wardrobe.files.iter().all(|h| server.is_loaded_with_dependencies(h)) {
         return;
     }
-    *done = true;
+    wardrobe.hired = true;
     develop(&wardrobe.files.iter().filter_map(|h| gltfs.get(h)).collect::<Vec<_>>(), &drafts, &mut images);
     for kind in Side::ALL.into_iter().flat_map(|s| ROLES.map(|r| (s, r))) {
         let Some(file) = gltfs.get(&wardrobe.files[kind.1 as usize - 1]) else { continue };
@@ -503,7 +529,8 @@ fn dress(
         let name = name.map_or("", |n| n.as_str());
         if let Some(mesh) = mesh {
             let holder = parent.and_then(|p| parts.get(p.parent()).ok()).and_then(|p| p.0).map_or("", |n| n.as_str());
-            let look = if holder == "Gem" { gem } else { own };
+            // The stone of a staff, and the lamps and eyes of a robot.
+            let look = if holder == "Gem" || holder.ends_with("_Light") { gem } else { own };
             commands.entity(e).insert((NoFrustumCulling, MeshMaterial3d(look[0].clone())));
             actor.looks.push((e, look.clone()));
             if holder == "Crown" {
@@ -1435,7 +1462,7 @@ pub fn act(
         if i == 0
             && let Some(hand) = actor.bones.get(HAND).and_then(|b| places.get(*b).ok())
         {
-            tip = hand.transform_point(costume::tip(part.kind.1));
+            tip = hand.transform_point(costume::tip(wardrobe.cast, part.kind.1));
         }
         if i == 1 && s.fate.is_some() {
             let skin = s.skin();
@@ -1656,9 +1683,10 @@ mod tests {
 
     #[test]
     fn every_movement_and_bone_exists_in_the_files() {
-        for (role, name) in ROLES.into_iter().zip(FILES) {
-            let file = format!("{}/../../assets/characters/{name}.glb", env!("CARGO_MANIFEST_DIR"));
-            let data = std::fs::read(file).unwrap();
+        let all = Cast::ALL.into_iter().flat_map(|c| ROLES.into_iter().zip(costume::files(c)));
+        for (role, name) in all {
+            let file = format!("{}/../../assets/{name}", env!("CARGO_MANIFEST_DIR"));
+            let data = std::fs::read(&file).unwrap_or_else(|e| panic!("{file}: {e}"));
             let size = u32::from_le_bytes(data[12..16].try_into().unwrap()) as usize;
             let text = std::str::from_utf8(&data[20..20 + size]).unwrap();
             let run = match attack(role).approach {

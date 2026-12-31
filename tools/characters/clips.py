@@ -12,6 +12,7 @@ STAFF = ('bishop', 'queen')
 
 # Every line of a plan is a moment, a movement and the moment in it. Between two different movements one fades into the other.
 IDLE = {'pawn': LOOP('two/Idle_Shield_Loop', 2.5), 'knight': LOOP('two/Idle_Shield_Loop', 2.5), 'rook': LOOP('one/Idle_Loop', 2.5), 'king': LOOP('one/Idle_Loop', 2.5), 'bishop': LOOP('one/Idle_Torch_Loop~', 1.25, .5), 'queen': LOOP('one/Idle_Torch_Loop~', 1.25, .5)}
+CALM, STAND = dict(IDLE), LOOP('one/Idle_Loop', 2.5)
 ALL = {
     'Walk': (LOOP('one/Walk_Formal_Loop', 1.333), 'floor'), 'Run': (LOOP('one/Sprint_Loop', .667), 'free'), 'Float': (KAY('Jump_Idle', 1.067), 'free'),
     'Kneel': ([(0, 'one/Fixing_Kneeling', 0), (.95, 'one/Fixing_Kneeling', .85)], 'floor'), 'KneelIdle': ([(0, 'one/Fixing_Kneeling', .85), (2, 'one/Fixing_Kneeling', 1.5), (4, 'one/Fixing_Kneeling', .85)], 'floor'),
@@ -173,14 +174,40 @@ def rest_w(at, d, m):
     if s > 1e-6: d['handslot.r'] = turn(axis, math.atan2(s, a @ b)) @ d.get('handslot.r', d['hand.r'])
 
 
-def figure(role):
-    """A figure, its skeleton, all its points with their weights, and those that must stay above the floor."""
-    import cast
-    ROLE[0] = role; b, parts = getattr(cast, role)(); f = cast.fit(b, role == 'queen'); at = dict(b.at)
+def behind(cape, parts, room=.026):
+    """Moves a cape back wherever something on the back or a gown would come through it."""
+    points = []
+    for p in parts:
+        if p is cape or p.group in ('Head', 'Crown'): continue
+        w = p.weights(); arms = sum((k for n, k in w.items() if n.startswith(('upperarm', 'lowerarm', 'hand'))), np.zeros(len(p.v))); on = (arms < .5) & (p.v[:, 2] < 0); f = p.f[on[p.f[:, :3]].all(1)]; f = np.where(f < 0, f[:, :1], f); c = p.v[f]
+        points.append(p.v[on]); points += [(c * k[:, None]).sum(1) for k in np.array([(1, 1, 1, 1), (3, 1, 1, 1), (1, 3, 1, 1), (1, 1, 3, 1), (1, 1, 1, 3), (1, 1, 0, 0), (0, 1, 1, 0), (0, 0, 1, 1), (1, 0, 0, 1)]) / np.array([4, 6, 6, 6, 6, 2, 2, 2, 2])[:, None]]
+    q = np.concatenate(points); v = cape.v; g = .03; key = lambda a: np.round(a[:, :2] / g).astype(int); back = {}
+    for (a, b), z in zip(key(q).tolist(), q[:, 2]): back[a, b] = min(back.get((a, b), 9), z)
+    near = np.array([min(back.get((a + i, b + j), 9) for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in key(v).tolist()]); room = room + .020 * bump(v[:, 1], 1.37, .16) + .034 * step(.75, .25, v[:, 1]); push = np.maximum(v[:, 2] - (near - room), 0) * (near < 5)
+    # Soft hills instead of steps: every point goes at least as far as it must, and its neighbours come along.
+    d2 = ((v[:, None, :2] - v[None, :, :2]) ** 2).sum(2); soft = (push[None] * np.exp(-d2 / (2 * .07 ** 2))).max(1); cape.v = v - Z * soft[:, None]
+
+
+def figure(role, kit='cast'):
+    """A figure of one set, its skeleton, all its points with their weights, and those that must stay above the floor."""
+    import cast, importlib, paint
+    kit = importlib.import_module(kit); paint.wear(kit); ROLE[0] = role; IDLE.clear(); IDLE.update(CALM | getattr(kit, 'IDLE', {})); b, parts = getattr(kit, role)(); f = cast.fit(b, role == 'queen')
+    if kit is not cast:
+        for p in parts:
+            if p.name == 'Cape': behind(p, parts)
+    at = dict(b.at)
     for s in 'lr': at[f'handslot.{s}'] = cast.slot(f, s)[1]
-    vs = np.concatenate([p.v for p in parts]); w = {}; o = 0; hard = []
+    vs = np.concatenate([p.v for p in parts]); w = {}; o = 0; hard = []; extra = []
     for p in parts:
         soft = p.w in (cast.skirt, cast.drape) or any(b.startswith('handslot') for b in p.weights()) or p.name == 'soft'; hard.append(np.full(len(p.v), not soft))
         for n, k in p.weights().items(): w.setdefault(n, np.zeros(len(vs)))[o:o + len(p.v)] = k
         o += len(p.v)
-    i = np.flatnonzero(np.concatenate(hard)); i = i[::9]; return at, parts, vs, w, (vs[i], {n: k[i] for n, k in w.items() if k[i].any()})
+    if not any(k[n].any() for k in (p.weights() for p in parts) for n in k if n.startswith('foot')):
+        # Nobody sees the feet below this gown, but they stand on the floor.
+        for q in b.parts.values():
+            k = q.weights(); feet = sum(x for n, x in k.items() if n.startswith(('foot', 'toes'))) if any(n.startswith('foot') for n in k) else np.zeros(len(q.v)); on = np.flatnonzero(feet > .5)
+            if len(on): hard.append(np.ones(len(on), bool)); extra.append((q.v[on], {n: x[on] for n, x in k.items()}))
+    for v, k in extra:
+        for n in k: w.setdefault(n, np.zeros(len(vs)))
+    solid_v = np.concatenate([vs] + [v for v, _ in extra]); solid_w = {n: np.concatenate([k] + [x.get(n, np.zeros(len(v))) for v, x in extra]) for n, k in w.items()}
+    i = np.flatnonzero(np.concatenate(hard)); i = i[::9]; return at, parts, vs, w, (solid_v[i], {n: k[i] for n, k in solid_w.items() if k[i].any()})

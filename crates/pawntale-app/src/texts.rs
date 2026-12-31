@@ -386,6 +386,12 @@ texts! {
     cap_cinema: "Cinema mode", "Filmový režim";
     cap_cinema_more: "Every capture is a little film with storms, ice, statues and whirlwinds. You can skip it at any time.", "Každé braní je malý film s bouří, ledem, sochami nebo vichřicí. Kdykoli ho můžete přeskočit.";
     show_preview: "Show me a preview", "Ukázat, jak to vypadá";
+    set_cast: "Characters", "Postavy";
+    cast_knights: "Knights", "Rytíři";
+    cast_samurai: "Samurai", "Samurajové";
+    cast_vikings: "Vikings", "Vikingové";
+    cast_robots: "Robots", "Roboti";
+    cast_legends: "Greek legends", "Řecké báje";
     scenes_question: "How should captures look?", "Jak má vypadat braní?";
     scenes_light: "There are flashes of light in some of these films.", "V některých filmech se obraz zableskne.";
     scenes_calm: "“Less movement” is switched on, so your games are always plain chess.", "Máte zapnuto „Méně pohybu“, takže vaše partie mají vždy čisté šachy.";

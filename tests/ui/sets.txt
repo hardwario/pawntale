@@ -1,0 +1,62 @@
+# Every set of characters: chosen in the settings, shown by the preview, and at work in a game.
+size 1280 800
+wait 20
+click @settings
+wait 5
+expect @cast_knights
+click @show_preview
+wait 5
+click @cast_samurai
+wait 5
+actors
+wait 75
+shot samurai
+click @cast_vikings
+wait 5
+actors
+wait 75
+shot vikings
+click @cast_robots
+wait 5
+# Nobody speaks with a human voice here.
+expect-not @set_voices
+actors
+wait 75
+shot robots
+click @cast_legends
+wait 5
+expect @set_voices
+actors
+wait 75
+shot legends
+# Plain chess has no characters to choose.
+click @cap_plain
+wait 5
+expect-not @cast_legends
+click @cap_quick
+wait 5
+size 390 780
+wait 20
+shot narrow
+size 1280 800
+wait 5
+click @cap_cinema
+wait 5
+click @done
+wait 5
+click @home
+wait 5
+click @next_to_me
+wait 5
+click "3D"
+settle
+actors
+moves e4 d5
+settle
+square e4 d5
+until @skip 5
+wait 20
+shot game
+until-gone @skip 20
+settle
+expect-board

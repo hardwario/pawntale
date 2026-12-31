@@ -13,7 +13,7 @@ use crate::{
     board::Piece,
     camera::View,
     drama::{Actor, Theatre},
-    settings::{Captures, Settings},
+    settings::{Captures, Cast, Settings},
     sound::{Sound, Sounds},
     table::{Purpose, Seat, Table},
     ui::{Nav, Screen},
@@ -31,7 +31,7 @@ pub struct Preview(Option<Show>);
 struct Show {
     table: Table,
     /// What is shown, and which press of a button has started it.
-    of: (Captures, u32),
+    of: (Captures, Cast, u32),
     moves: std::slice::Iter<'static, &'static str>,
     /// When the next move comes. None while a scene plays.
     next: Option<Duration>,
@@ -79,7 +79,7 @@ pub fn play(
         }
         return;
     }
-    let of = (settings.captures, nav.shown_again);
+    let of = (settings.captures, settings.cast, nav.shown_again);
     if show.as_ref().is_none_or(|s| s.of != of) {
         let (tilt, version) = show.as_ref().map_or((view.tilt_to, 1), |s| (s.tilt, s.table.version + 1));
         theatre.encore = false;

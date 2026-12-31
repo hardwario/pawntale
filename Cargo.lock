@@ -6267,7 +6267,7 @@ dependencies = [
 
 [[package]]
 name = "pawntale-app"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "bevy",
  "bevy_egui",
@@ -6291,7 +6291,7 @@ dependencies = [
 
 [[package]]
 name = "pawntale-core"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "jiff",
  "pgn-reader",
@@ -6302,14 +6302,14 @@ dependencies = [
 
 [[package]]
 name = "pawntale-engine"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "pawntale-core",
 ]
 
 [[package]]
 name = "pawntale-net"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "data-encoding",
  "getrandom 0.4.4",

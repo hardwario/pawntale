@@ -121,6 +121,34 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .black label:has(:checked) { background: var(--to); }
 .strip label:has(:focus-visible) { outline: 3px solid var(--gold); outline-offset: 3px; z-index: 1; }
 
+.armies { --wide: min(100%, 76rem); background: var(--deep); padding: 0 var(--side) var(--gap); display: grid; grid-template-columns: 100%; gap: 1.8rem; justify-items: center; }
+.flags { border: 0; padding: 0; width: var(--wide); display: flex; flex-wrap: wrap; gap: .6rem; }
+.flags label { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .6rem 1.1rem; font-weight: 600; cursor: pointer; transition: background .15s; }
+.flags label:hover { background: var(--raised); }
+.flags label:has(:checked) { background: var(--gold); border-color: var(--gold); color: var(--night); }
+.flags label:has(:focus-visible) { outline: 3px solid var(--gold); outline-offset: 3px; }
+.flags input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.parade { width: var(--wide); display: grid; }
+.parade figure { grid-area: 1 / 1; min-width: 0; }
+.parade img { width: 100%; height: auto; border-radius: 14px; }
+.parade figcaption { margin-top: 1rem; color: var(--muted); }
+@supports selector(:has(a)) {
+  .parade figure { opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+  .armies:has([value="knights"]:checked) [data-army="knights"],
+  .armies:has([value="samurai"]:checked) [data-army="samurai"],
+  .armies:has([value="vikings"]:checked) [data-army="vikings"],
+  .armies:has([value="robots"]:checked) [data-army="robots"],
+  .armies:has([value="legends"]:checked) [data-army="legends"] { opacity: 1; visibility: visible; }
+}
+@media (max-width: 48rem) {
+  .armies { gap: 1.4rem; }
+  /* Six figures are too many for a phone, so the picture is wider than the screen and can be pushed to the side. */
+  .parade { width: calc(100% + 2 * var(--side)); overflow-x: auto; scrollbar-width: none; }
+  .parade figure { width: 190vw; }
+  .parade img { border-radius: 0; }
+  .parade figcaption { position: sticky; left: 0; width: 100vw; padding-inline: var(--side); }
+}
+
 .cinema { background: linear-gradient(var(--deep), #05080f 14rem, #05080f calc(100% - 14rem), var(--deep)); padding-block: 0 var(--gap); display: grid; grid-template-columns: 100%; gap: 2.6rem; justify-items: center; }
 .cinema .intro { width: calc(100% - 2 * var(--side)); max-width: 76rem; }
 .reel { width: min(100%, 114rem); display: grid; grid-template-columns: repeat(3, 1fr); gap: 3rem 4px; }

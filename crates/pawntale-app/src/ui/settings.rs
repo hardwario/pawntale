@@ -10,7 +10,7 @@ use crate::{
     board::sample,
     files::Ask,
     place,
-    settings::{BoardTheme, Captures},
+    settings::{BoardTheme, Captures, Cast},
     texts::Language,
 };
 
@@ -46,6 +46,10 @@ fn left(ui: &mut Ui, s: &mut Shared) {
     section(ui, |ui| {
         ui.label(strong(t.set_captures));
         captures(ui, s, None);
+        if s.settings.captures != Captures::Plain {
+            ui.label(text(t.set_cast));
+            cast(ui, s);
+        }
         ui.label(small(t.set_captures_more));
         if s.hit(ui.button(t.show_preview), Act::Look) {
             s.go(Screen::Scenes);
@@ -96,6 +100,26 @@ pub fn captures(ui: &mut Ui, s: &mut Shared, label: Option<&str>) {
     };
     if let Some(i) = hit {
         s.settings.captures = all[i].0;
+    }
+}
+
+/// Who plays in the scenes.
+pub fn cast(ui: &mut Ui, s: &mut Shared) {
+    let t = s.t();
+    let all = Cast::ALL.map(|c| {
+        let name = match c {
+            Cast::Knights => t.cast_knights,
+            Cast::Samurai => t.cast_samurai,
+            Cast::Vikings => t.cast_vikings,
+            Cast::Robots => t.cast_robots,
+            Cast::Legends => t.cast_legends,
+        };
+        (name.to_owned(), c == s.settings.cast)
+    });
+    if let Some(i) = chips(ui, &all) {
+        s.settings.cast = Cast::ALL[i];
+        // The one that is lit already is shown again.
+        s.nav.shown_again += 1;
     }
 }
 

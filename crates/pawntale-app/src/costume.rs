@@ -5,7 +5,7 @@
 //!
 //! So that everybody can see at once who is who, each of the six figures wears their own chess piece on the head: the
 //! ball of the pawn, the horse, the mitre with its cut, the battlements, the points of the queen and the cross of the
-//! king. The files are made by `tools/characters`.
+//! king. There are five sets of them (D-075). The files are made by `tools/characters`.
 use bevy::{
     asset::RenderAssetUsages,
     gltf::{Gltf, GltfMaterial},
@@ -15,12 +15,17 @@ use bevy::{
 };
 use pawntale_core::shakmaty::{Color as Side, Role};
 
-use crate::{camera::smooth, effects::dice};
+use crate::{camera::smooth, effects::dice, settings::Cast};
 
 pub const ROLES: [Role; 6] = [Role::Pawn, Role::Knight, Role::Bishop, Role::Rook, Role::Queen, Role::King];
 
-/// The names of all character files, in the order of [`ROLES`].
-pub const FILES: [&str; 6] = ["pawn", "knight", "bishop", "rook", "queen", "king"];
+/// The names of the character files of a set, in the order of [`ROLES`].
+const FILES: [&str; 6] = ["pawn", "knight", "bishop", "rook", "queen", "king"];
+
+/// Where the files of a set are.
+pub fn files(cast: Cast) -> [String; 6] {
+    FILES.map(|name| format!("characters/{}/{name}.glb", cast.folder()))
+}
 
 /// How tall somebody is. All of them have about the same size in the files: a small pawn, a big rook, a tall king.
 pub fn build(role: Role) -> f32 {
@@ -32,11 +37,13 @@ pub fn build(role: Role) -> f32 {
 }
 
 /// Where the magic is or how far the weapon reaches, as seen from the right hand. In metres, like the files.
-pub fn tip(role: Role) -> Vec3 {
+pub fn tip(cast: Cast, role: Role) -> Vec3 {
     match role {
         Role::Pawn => vec3(0.0, 1.3, 0.0),
         Role::Knight => vec3(0.0, 0.97, 0.0),
-        Role::Bishop => vec3(0.11, 0.675, 0.0),
+        // The knights' bishop has a crook, and its stone is next to the staff.
+        Role::Bishop if cast == Cast::Knights => vec3(0.11, 0.675, 0.0),
+        Role::Bishop => vec3(0.0, 0.68, 0.0),
         Role::Rook => vec3(0.0, 0.72, 0.0),
         Role::Queen => vec3(0.0, 0.745, 0.0),
         Role::King => vec3(0.0, 1.16, 0.0),

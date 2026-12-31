@@ -247,7 +247,7 @@ def mane(p):
     return m + .012 * np.sin(np.arctan2(p[..., 1] - .62, p[..., 0] + .1) * 26)
 
 
-def horse(p):
+def horse(p, crest=True):
     """The knight of the chess set, looking towards -x."""
     p = p * V(1, 1, 1); p[..., 2] = np.abs(p[..., 2])
     d = cone(p, (.02, .2, 0), (.105, .42, 0), .205, .175)
@@ -263,7 +263,7 @@ def horse(p):
     d = join(d, egg(p, (-.118, .795, .088), (.027, .027, .02), 0), .006)
     d = join(d, cone(p, (0, .9, .06), (-.025, 1.04, .078), .042, .008), .03)
     d = carve(d, cone(p, (-.04, .93, .075), (-.05, 1.01, .085), .018, .006), .015)
-    return join(d, mane(p), .025)
+    return join(d, mane(p), .025) if crest else d
 
 
 # ---------------------------------------------------------------- bodies

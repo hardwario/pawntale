@@ -1,5 +1,12 @@
 # Changes
 
+## 1.5.0
+
+- **Four new sets of characters**, besides the knights. *Samurai* with a castle tower for the rook, *vikings* with a palisade of oak logs, *robots* whose eyes and swords glow, and *Greek legends*, where the rook is the Minotaur, the queen wears a crown of golden snakes, and the king holds a bolt of lightning. Everybody still wears their own chess piece, so you always see who is who
+- You choose the set next to the question about the scenes and in the settings, and the preview shows it at once. The other player may have a different one
+- The robots do not speak. The recorded voices are of people
+- It plays together with versions 1.1.0 to 1.4.0
+
 ## 1.4.0
 
 - **No blood any more.** Some people found the cinema of the last versions wrong for young players, and they were right. Everything cruel is gone, for adults as well

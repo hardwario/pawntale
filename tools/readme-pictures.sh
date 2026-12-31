@@ -34,4 +34,10 @@ img2webp -loop 0 -lossy -q 70 -m 4 -d 50 "$out"/small/*.png -o docs/images/check
 site/films.py cinema-storm cinema-ice cinema-whirl
 magick target/site/media/cinema-{storm,ice,whirl}.webp +append "$out/cinema.png"
 cwebp -quiet -q 84 -m 6 -resize 1800 0 "$out/cinema.png" -o docs/images/cinema.webp
+# The four new armies. This needs what tools/characters needs.
+for set in samurai vikings robots legends; do
+    blender -b --factory-startup --python tools/characters/lineup.py -- "$out/sets" "$set" >/dev/null
+done
+magick \( "$out"/sets/{samurai,vikings}.png -resize 900x +append \) \( "$out"/sets/{robots,legends}.png -resize 900x +append \) -append "$out/sets.png"
+cwebp -quiet -q 84 -m 6 "$out/sets.png" -o docs/images/sets.webp
 ls -l docs/images

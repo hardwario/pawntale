@@ -90,14 +90,14 @@ pub fn pretends() -> bool {
 
 /// Whether an installed copy is complete: all characters and sounds are there, and Stockfish answers with a legal move. It opens no
 /// window, so it also works where there is no screen.
-pub fn check(characters: &[&str], mut sounds: impl Iterator<Item = String>) -> Result<String, String> {
+pub fn check(characters: &[String], mut sounds: impl Iterator<Item = String>) -> Result<String, String> {
     let folder = assets();
     let silent = |name: &String| !std::fs::read(folder.join(name)).is_ok_and(|d| d.starts_with(b"OggS"));
     if let Some(name) = sounds.find(silent) {
         return Err(format!("the sound {name} is missing or damaged"));
     }
     for name in characters {
-        let file = folder.join(format!("characters/{name}.glb"));
+        let file = folder.join(name);
         let data = std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))?;
         if !data.starts_with(b"glTF") || data.get(8..12) != Some(&(data.len() as u32).to_le_bytes()) {
             return Err(format!("{} is damaged", file.display()));

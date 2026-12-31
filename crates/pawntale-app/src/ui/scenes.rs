@@ -5,7 +5,7 @@
 //! same page can be opened from the settings.
 use bevy_egui::egui::{self, Frame, Margin, Panel, RichText, Ui};
 
-use super::{Screen, Shared, board_area, game, keys::Act, look::*, sound};
+use super::{Screen, Shared, board_area, game, keys::Act, look::*, settings, sound};
 use crate::{board::Sight, settings::Captures, texts::Language};
 
 pub fn draw(root: &mut Ui, s: &mut Shared) {
@@ -80,7 +80,11 @@ fn controls(ui: &mut Ui, s: &mut Shared, brief: bool) {
             }
         }
         if s.settings.captures != Captures::Plain {
-            toggle(ui, &mut s.settings.voices, t.set_voices);
+            ui.label(strong(t.set_cast));
+            settings::cast(ui, s);
+            if s.settings.cast.speaks() {
+                toggle(ui, &mut s.settings.voices, t.set_voices);
+            }
         }
         if s.settings.captures == Captures::Cinema {
             ui.label(small(t.scenes_light));

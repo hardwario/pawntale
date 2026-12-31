@@ -66,7 +66,11 @@ binaries = [{ path = "pawntale", main = true }]
 # packaging/engine.sh puts one file for each system there.
 external-binaries = ["../../target/engine/pawntale-stockfish"]
 resources = [
-    { src = "../../assets/characters/*.glb", target = "assets/characters" },
+    { src = "../../assets/characters/knights/*.glb", target = "assets/characters/knights" },
+    { src = "../../assets/characters/samurai/*.glb", target = "assets/characters/samurai" },
+    { src = "../../assets/characters/vikings/*.glb", target = "assets/characters/vikings" },
+    { src = "../../assets/characters/robots/*.glb", target = "assets/characters/robots" },
+    { src = "../../assets/characters/legends/*.glb", target = "assets/characters/legends" },
     { src = "../../assets/sounds/*.ogg", target = "assets/sounds" },
     { src = "../../assets/music/*.ogg", target = "assets/music" },
     { src = "../../assets/characters/LICENSE-*.txt", target = "licenses" },

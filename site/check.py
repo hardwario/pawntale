@@ -201,6 +201,11 @@ def main() -> None:
         expect("queen-takes-bishop" in page.eval_on_selector("#scene", "(e) => e.currentSrc"), "the chosen capture is loaded")
         page.locator("#scene").scroll_into_view_if_needed()
         expect(page.eval_on_selector("#scene", moving), "and it plays")
+        page.locator("#armies").scroll_into_view_if_needed()
+        page.locator('input[name="army"][value="robots"]').check(force=True)
+        page.wait_for_timeout(600)
+        shown = "() => [...document.querySelectorAll('.parade figure')].filter((e) => getComputedStyle(e).visibility === 'visible' && e.querySelector('img').naturalWidth).map((e) => e.dataset.army)"
+        expect(page.evaluate(shown) == ["robots"], "the chosen army is shown")
         page.locator(".reel").scroll_into_view_if_needed()
         page.locator(".act.on").wait_for(timeout=8000)
         running = "() => [...document.querySelectorAll('.act video')].map((v) => !v.paused)"

@@ -1,17 +1,17 @@
 # Copyright (C) 2026 HARDWARIO a.s.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Makes the file of one figure for the game. make.py <out folder> <figure> [size=2048] [small=1024] [triangles=30000]"""
+"""Makes the file of one figure for the game. make.py <out folder> <set> <figure> [size=2048] [small=1024] [triangles=30000]"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh, math, json, struct, subprocess, tempfile, time, numpy as np
 from forge import *
 import cast, paint, moves, clips
 
-args = sys.argv[sys.argv.index('--') + 1:]; folder, role = args[:2]; opt = dict(a.split('=') for a in args[2:])
+args = sys.argv[sys.argv.index('--') + 1:]; folder, kit, role = args[:3]; opt = dict(a.split('=') for a in args[3:]); folder = os.path.join(folder, kit)
 SIZE, SMALL, MOST = int(opt.get('size', 2048)), int(opt.get('small', 1024)), int(opt.get('triangles', 30000)); t0 = time.time()
-say = lambda *a: print(f'[{role} {time.time() - t0:5.1f}]', *a, flush=True)
+say = lambda *a: print(f'[{kit} {role} {time.time() - t0:5.1f}]', *a, flush=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-at, parts, V0, W, solid = clips.figure(role)
+at, parts, V0, W, solid = clips.figure(role, {'knights': 'cast'}.get(kit, kit))
 
 # ---------------------------------------------------------------- a place in the picture for everything
 
@@ -82,7 +82,7 @@ pictures = {}; tmp = tempfile.mkdtemp(); kept = os.path.join(SRC, 'pictures'); o
 for side in ('white', 'black'):
     if old and side == 'black': break
     ob, v, _, made = paint.blender(parts, role, side); me = ob.data; l = me.uv_layers.new(name='atlas'); l.data.foreach_set('uv', place[faces >= 0].astype(np.float32).ravel()); me.uv_layers.active = l; l.active_render = True
-    if old: keep = ob; pictures = {k: open(os.path.join(kept, f'{role}-{k}.webp'), 'rb').read() for k in ('white', 'black', 'normal', 'finish')}; break
+    if old: keep = ob; pictures = {k: open(os.path.join(kept, f'{kit}-{role}-{k}.webp'), 'rb').read() for k in ('white', 'black', 'normal', 'finish')}; break
     c = np.clip(bake(ob, made, 'colour', 24), 0, 1); pictures[side] = write(np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055), side, tmp, 92)
     if side == 'white':
         n = bake(ob, made, 'normal', 8); f = bake(ob, made, 'finish', 24); a = bake(ob, made, 'shade', 64)
@@ -90,22 +90,19 @@ for side in ('white', 'black'):
         keep = ob; ob.hide_render = True; ob.select_set(False)
     else: bpy.data.objects.remove(ob)
 
-for k, d in pictures.items(): open(os.path.join(kept, f'{role}-{k}.webp'), 'wb').write(d)
+for k, d in pictures.items(): open(os.path.join(kept, f'{kit}-{role}-{k}.webp'), 'wb').write(d)
 
 # ---------------------------------------------------------------- fewer triangles
 
 ob = keep; me = ob.data
-LIMB = {'head': 'Head', 'neck': 'Head'} | {f'{b}.{s}': n + {'l': 'Left', 'r': 'Right'}[s] for s in 'lr' for b, n in (('upperarm', 'Arm'), ('lowerarm', 'Arm'), ('hand', 'Arm'), ('handslot', 'Arm'), ('upperleg', 'Leg'), ('lowerleg', 'Leg'), ('foot', 'Leg'), ('toes', 'Leg'))}
-GROUPS = ['Body', 'Head', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight', 'Crown', 'Gem']
+# The crown of a king falls down at the end of a game, and stones and lamps shine by themselves.
+GROUPS = ['Body', 'Crown', 'Gem', 'Light']
 
 
 def group_of(p):
-    """Which piece of the figure a face belongs to: the bone that carries most of it says it."""
-    if p.group == 'Crown' and role == 'king': return np.full(len(p.f), 6)
-    w = p.weights(); names = list(w); best = np.stack([w[b] for b in names]).argmax(0); g = np.array([GROUPS.index(LIMB.get(names[i], 'Body')) for i in best])[p.f[:, 0]]
-    if p.w in (cast.skirt, cast.drape): g[:] = 0
-    if role in clips.STAFF: g[np.isin(g, (4, 5))] = 0
-    return np.where((p.mat == 'gem') & any(b.startswith('handslot') for b in w), 7, g)
+    """Which piece of the figure a face belongs to."""
+    if p.group == 'Crown' and role == 'king': return np.full(len(p.f), 1)
+    return np.where(p.mat == 'gem', 2 if any(b.startswith('handslot') for b in p.weights()) else 3, 0)
 
 
 g = np.concatenate([group_of(p) for p in parts]); a = me.attributes.new('piece', 'INT', 'FACE'); a.data.foreach_set('value', g.astype(np.int32))
@@ -160,7 +157,7 @@ def shape(which, bone=None):
     key = np.concatenate([np.round(p, 5), np.round(nn, 2), np.round(uv[c], 5), np.sign(sign[c])[:, None]], 1).astype(np.float32); _, first, back_ = np.unique(key, axis=0, return_index=True, return_inverse=True); back_ = back_.reshape(-1); q = c[first]; F = np.float32
     a = {'POSITION': store(p[first].astype(F), 'VEC3', 34962, True), 'NORMAL': store(unit(nn[first]).astype(F), 'VEC3', 34962), 'TANGENT': store(np.concatenate([unit(tt[first]), np.sign(sign[q])[:, None]], 1).astype(F), 'VEC4', 34962), 'TEXCOORD_0': store(uv[q].astype(F), 'VEC2', 34962)}
     if not bone: a['JOINTS_0'] = store(joints[vi[q]], 'VEC4', 34962); w8 = np.round(weights[vi[q]] * 255); w8[:, 0] += 255 - w8.sum(1); a['WEIGHTS_0'] = store(w8.astype(np.uint8), 'VEC4', 34962, norm=True)
-    t = np.uint16 if len(first) < 65536 else np.uint32; say(which, len(first), 'points', len(on), 'triangles'); return {'attributes': a, 'indices': store(back_.astype(t), 'SCALAR', 34963), 'material': 2 if which == 'Gem' else 0}
+    t = np.uint16 if len(first) < 65536 else np.uint32; say(which, len(first), 'points', len(on), 'triangles'); return {'attributes': a, 'indices': store(back_.astype(t), 'SCALAR', 34963), 'material': 2 if which in ('Gem', 'Light') else 0}
 
 
 f32 = lambda a: [round(float(x), 6) for x in a]

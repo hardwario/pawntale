@@ -7,13 +7,20 @@ from forge import *
 # Colours for the light and for the dark army.
 SIDE = {
     'white': dict(steel=(.66, .69, .74), dark=(.30, .32, .36), trim=(.86, .56, .19), cloth=(.52, .47, .38), accent=(.012, .040, .175), leather=(.17, .085, .04),
-                  mail=(.40, .42, .45), stone=(.50, .48, .44), fur=(.80, .77, .70), hair=(.23, .11, .05), wood=(.20, .10, .045), blade=(.75, .78, .82), pearl=(.85, .82, .76), skin=(1.0, 1.0, 1.0)),
+                  mail=(.40, .42, .45), stone=(.50, .48, .44), fur=(.80, .77, .70), hair=(.23, .11, .05), wood=(.20, .10, .045), blade=(.75, .78, .82), pearl=(.85, .82, .76), skin=(1.0, 1.0, 1.0), lacquer=(.62, .59, .52), lace=(.014, .050, .21)),
     'black': dict(steel=(.040, .043, .052), dark=(.018, .018, .022), trim=(.70, .40, .13), cloth=(.022, .020, .025), accent=(.150, .006, .011), leather=(.035, .022, .018),
-                  mail=(.060, .062, .070), stone=(.085, .088, .10), fur=(.075, .060, .052), hair=(.018, .013, .012), wood=(.045, .025, .015), blade=(.42, .44, .50), pearl=(.30, .02, .03), skin=(.86, .80, .78)),
+                  mail=(.060, .062, .070), stone=(.085, .088, .10), fur=(.075, .060, .052), hair=(.018, .013, .012), wood=(.045, .025, .015), blade=(.42, .44, .50), pearl=(.30, .02, .03), skin=(.86, .80, .78), lacquer=(.012, .011, .013), lace=(.19, .008, .012)),
 }
 FINISH = dict(steel=(.27, 1), dark=(.42, 1), trim=(.24, 1), cloth=(.88, 0), accent=(.80, 0), leather=(.55, 0), mail=(.42, 1), stone=(.78, 0), fur=(.95, 0), hair=(.60, 0),
-              gem=(.1, 0), whitehair=(.6, 0), wood=(.55, 0), blade=(.16, 1), pearl=(.16, 0), skin=(.48, 0), void=(.9, 0), eye=(.10, 0))
+              gem=(.1, 0), whitehair=(.6, 0), wood=(.55, 0), blade=(.16, 1), pearl=(.16, 0), skin=(.48, 0), lacquer=(.20, 0), lace=(.75, 0), void=(.9, 0), eye=(.10, 0))
 TILE = {}
+PLAIN = {side: dict(c) for side, c in SIDE.items()}, dict(FINISH)
+
+
+def wear(kit):
+    """Every set may have colours of its own: `SIDE` and `FINISH` in its file."""
+    for side, c in PLAIN[0].items(): SIDE[side] = c | getattr(kit, 'SIDE', {}).get(side, {})
+    FINISH.clear(); FINISH.update(PLAIN[1] | getattr(kit, 'FINISH', {}))
 
 
 def tile(name):
@@ -31,6 +38,9 @@ def tile(name):
     elif name == 'weave':
         a, b = np.abs(np.sin(x * 8 * math.pi)), np.abs(np.sin(y * 8 * math.pi)); over = (np.floor(x * 8) + np.floor(y * 8)) % 2
         h = np.where(over > 0, a ** .6 * (.6 + .4 * b), b ** .6 * (.6 + .4 * a))
+    elif name == 'lace':
+        # Cords side by side, each braided of slanted threads.
+        k = x * 4 % 1; side_ = np.abs(k - .5) * 2; h = np.sqrt(np.clip(1 - (side_ / .92) ** 2, 0, 1)) * (.55 + .45 * np.abs(np.sin((y * 4 + np.abs(k - .5) * 1.1) * math.pi * 2)) ** .7)
     img = bpy.data.images.new(name, n, n, float_buffer=True, is_data=True); px = np.ones((n, n, 4)); px[..., :3] = h[..., None]; img.pixels.foreach_set(px.astype(np.float32).ravel()); img.pack()
     TILE[name] = img
     return img
@@ -104,6 +114,18 @@ def shade(kind, side, extra=None):
         t = n.image(tile('weave'), scale=1 / .022); dirt = n.range(ao(n, .07), .95, .3)
         col = n.mix(n.range(big, .3, .72), k(.78), k(1.14)); col = n.mix(n.math('MULTIPLY', n.range(fine, .3, .7), .30), col, k(.62)); col = n.mix(n.math('MULTIPLY', dirt, .7), col, k(.22)); height, H = fine, .0010
         rough = n.math('ADD', rough, n.math('MULTIPLY', fine, .1))
+    elif kind == 'lace':
+        t = n.image(tile('lace'), scale=1 / .030); dirt = n.range(ao(n, .06), .95, .3)
+        col = n.mix(n.range(t, .05, .8), k(.16), k(1.2)); col = n.mix(n.math('MULTIPLY', n.range(big, .35, .7), .3), col, k(.6)); col = n.mix(n.math('MULTIPLY', dirt, .7), col, k(.15)); height, H = t, .004; rough = n.math('SUBTRACT', .80, n.math('MULTIPLY', t, .25))
+    elif kind in ('panel', 'joint'):
+        # Painted metal: a smooth coat that is worn at the edges, and dark parts below.
+        dirt = n.range(ao(n, .04), .95, .35); edge = worn(n, .004); scuff = n.range(n.noise(40, 8, .75), .60, .74)
+        col = n.mix(n.range(big, .3, .7), k(.92), k(1.05)); col = n.mix(n.math('MULTIPLY', scuff, .25), col, k(.6 if side == 'white' else 2.2)); col = n.mix(n.math('MULTIPLY', edge, .8), col, (.42, .43, .46) if side == 'white' else (.24, .25, .28)); col = n.mix(n.math('MULTIPLY', dirt, .75), col, k(.2))
+        rough = n.math('ADD', n.math('ADD', rough, n.math('MULTIPLY', scuff, .18)), n.math('MULTIPLY', dirt, .3)); metal = n.math('MAXIMUM', metal, n.math('MULTIPLY', edge, .9)); height, H = n.noise(60, 3), .0003
+    elif kind == 'lacquer':
+        dirt = n.range(ao(n, .045), .95, .35); edge = worn(n, .004)
+        col = n.mix(n.range(big, .3, .7), k(.88), k(1.08)); col = n.mix(n.math('MULTIPLY', edge, .7), col, k(1.6 if side == 'white' else 3.2)); col = n.mix(n.math('MULTIPLY', dirt, .75), col, k(.2))
+        rough = n.math('ADD', n.math('ADD', rough, n.math('MULTIPLY', n.range(fine, .4, .7), .06)), n.math('MULTIPLY', dirt, .35)); height, H = n.noise(18, 2), .0010
     elif kind == 'leather':
         cr = n.noise(130, 6, .75); dirt = n.range(ao(n, .05), .95, .3); edge = worn(n)
         col = n.mix(n.range(big, .3, .7), k(.7), k(1.25)); col = n.mix(edge, col, k(2.4)); col = n.mix(n.math('MULTIPLY', dirt, .7), col, k(.2)); height, H = cr, .0012; rough = n.math('ADD', .42, n.math('MULTIPLY', cr, .28))

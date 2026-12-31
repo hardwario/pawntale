@@ -24,6 +24,37 @@ pub enum Captures {
     Cinema,
 }
 
+/// Who comes to life when a piece captures (D-075). All of them wear their own chess piece.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub enum Cast {
+    #[default]
+    Knights,
+    Samurai,
+    Vikings,
+    Robots,
+    Legends,
+}
+
+impl Cast {
+    pub const ALL: [Self; 5] = [Self::Knights, Self::Samurai, Self::Vikings, Self::Robots, Self::Legends];
+
+    /// Where its files are, in `assets/characters`.
+    pub fn folder(self) -> &'static str {
+        match self {
+            Self::Knights => "knights",
+            Self::Samurai => "samurai",
+            Self::Vikings => "vikings",
+            Self::Robots => "robots",
+            Self::Legends => "legends",
+        }
+    }
+
+    /// The recorded voices are of people, and nobody would believe them from a machine.
+    pub fn speaks(self) -> bool {
+        self != Self::Robots
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Side {
     White,
@@ -62,6 +93,7 @@ pub struct Settings {
     pub level: u8,
     pub chess960: bool,
     pub captures: Captures,
+    pub cast: Cast,
     /// The question about the captures has been answered. It comes when the app starts for the first time (D-072).
     pub asked: bool,
     pub turn_board: bool,
@@ -107,6 +139,7 @@ impl Default for Settings {
             level: 1,
             chess960: false,
             captures: Captures::Cinema,
+            cast: Cast::Knights,
             asked: false,
             turn_board: false,
             start_in_3d: false,
@@ -219,7 +252,8 @@ mod tests {
             assert_eq!((s.captures, s.turn_board, s.asked), (new, false, false), "{old}");
         }
         // What somebody has chosen since then stays, and an older version can still read it.
-        let own = Settings { captures: Captures::Quick, turn_board: true, asked: true, ..Settings::default() };
+        let cast = Cast::Vikings;
+        let own = Settings { captures: Captures::Quick, cast, turn_board: true, asked: true, ..Settings::default() };
         let text = serde_json::to_string(&own).unwrap();
         assert!(text.contains(r#""captures":"Short""#));
         assert_eq!(read(&text), own);

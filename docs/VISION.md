@@ -102,6 +102,7 @@ If their needs conflict, the first screen serves families and friends. Professio
 - Tone: adventurous and a bit funny, with no blood anywhere (D-071).
 - **Scope control:** six attackers and five possible victims (a king is never captured) make 30 pairs. We started with one attack per attacker and one defeat per victim, 11 animations in total, and the cinema added the other endings.
 - Checkmate gets its own finale.
+- There are five sets of characters: knights, samurai, vikings, robots and Greek legends (D-075). Everybody chooses their own, and the scenes are the same for all, because the weapons of a role have the same reach in every set. The robots have no voices.
 - Both sides have the same characters. Light clothes mean White, dark clothes mean Black (D-042). They are made for players from about nine years on, so they look like people and not like toys (D-067).
 - Every character wears its own piece, so that children learn who is who: the horse of the knight, the mitre of the bishop, the battlements of the rook. Each of the six also has a colour and effects of its own.
 - **Three choices (D-071).** *Plain chess* has no characters and no effects. *Quick scenes* take about 2 seconds with a still camera. *Cinema mode* is the default for everybody: films of 4 to 6.5 seconds with slow motion and black bars. The camera stays far enough to see the battlefield.

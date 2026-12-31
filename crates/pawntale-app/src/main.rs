@@ -58,7 +58,7 @@ use files::Files;
 use helper::Helper;
 use link::Link;
 use preview::Preview;
-use settings::Settings;
+use settings::{Cast, Settings};
 use sound::Sounds;
 use table::{Purpose, Table};
 use ui::Nav;
@@ -86,7 +86,7 @@ fn main() -> AppExit {
         return AppExit::Success;
     }
     if args.iter().any(|a| a == "--check") {
-        return match place::check(&costume::FILES, sound::files()) {
+        return match place::check(&Cast::ALL.map(costume::files).concat(), sound::files()) {
             Ok(words) => {
                 println!("{words}");
                 AppExit::Success
@@ -308,7 +308,7 @@ fn follow_settings(
     let music = if settings.music && here { settings.music_volume } else { 0.0 };
     let music = if theatre.playing() { music * 0.6 } else { music };
     let effects = if settings.sound { settings.sound_volume } else { 0.0 };
-    sounds.bypass_change_detection().set(effects, settings.voices, music);
+    sounds.bypass_change_detection().set(effects, settings.voices && settings.cast.speaks(), music);
     let Some(last) = saved.as_mut() else {
         *saved = Some(settings.clone());
         return;

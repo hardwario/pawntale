@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Copyright (C) 2026 HARDWARIO a.s.
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The music and the pictures of the analysis for the website, made by the game itself. The results go to target/site/media.
-# Needs ffmpeg, ImageMagick, WebP, and PAWNTALE_ENGINE=<path to Stockfish>.
+# The music and the pictures of the analysis for the website, made by the game itself, and the pictures of all characters.
+# The results go to target/site/media. Needs ffmpeg, ImageMagick, WebP, PAWNTALE_ENGINE=<path to Stockfish>, and everything
+# that tools/characters needs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${PAWNTALE_ENGINE:?where is Stockfish?}"
@@ -28,3 +29,7 @@ take English en & first=$!
 take Czech cs
 wait "$first" "$last"
 cwebp -quiet -q 82 -m 6 "$end/end.png" -o "$media/end.webp"
+for set in knights samurai vikings robots legends; do
+    blender -b --factory-startup --python tools/characters/lineup.py -- target/site/work/armies "$set" >/dev/null
+    cwebp -quiet -q 84 -m 6 -resize 1600 0 "target/site/work/armies/$set.png" -o "$media/army-$set.webp"
+done

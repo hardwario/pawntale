@@ -47,6 +47,16 @@
     "again": "Play again",
     "pieces": ["Pawn", "Knight", "Bishop", "Rook", "Queen", "King"],
     "victims": ["pawn", "knight", "bishop", "rook", "queen"],
+    "armies": "Choose your army",
+    "armies_more": "Knights, samurai, vikings, robots or Greek legends. Everybody wears their own chess piece, so you always see who is who. Light clothes fight for White, dark ones for Black.",
+    "army_picture": "Three figures in light colours and three in dark ones on a chessboard: pawn, knight, queen, king, bishop and rook",
+    "army_list": [
+      ["knights", "Knights", "Steel, velvet and gold. The rook wears battlements, and the bishop his mitre."],
+      ["samurai", "Samurai", "The rook carries a castle tower on his head, and the pawn’s straw hat has a pearl on top."],
+      ["vikings", "Vikings", "Fur, chain mail and braids. The rook’s helmet is a palisade of oak logs."],
+      ["robots", "Robots", "Their eyes and swords glow. They never say a word."],
+      ["legends", "Greek legends", "The rook is the Minotaur, the knight has the wings of Pegasus, and the king fights with a bolt of lightning."]
+    ],
     "cinema": "Seven ways to leave the board",
     "cinema_more": "In cinema mode, nobody just falls over. Every piece knows two endings. Here are six of the seven. You can skip a film at any time. Some of them have flashes of light.",
     "storm": "Storm",
@@ -210,6 +220,16 @@
     "again": "Přehrát znovu",
     "pieces": ["Pěšec", "Jezdec", "Střelec", "Věž", "Dáma", "Král"],
     "victims": ["pěšce", "jezdce", "střelce", "věž", "dámu"],
+    "armies": "Vyberte si vojsko",
+    "armies_more": "Rytíři, samurajové, vikingové, roboti, nebo řecké báje. Každý na sobě nosí svou šachovou figuru, takže hned poznáte, kdo je kdo. Světlé oblečení bojuje za bílého, tmavé za černého.",
+    "army_picture": "Tři postavy ve světlých barvách a tři v tmavých na šachovnici: pěšec, jezdec, dáma, král, střelec a věž",
+    "army_list": [
+      ["knights", "Rytíři", "Ocel, samet a zlato. Věž nosí cimbuří a střelec mitru."],
+      ["samurai", "Samurajové", "Věž má na hlavě hradní věž a slaměný klobouk pěšce zdobí perla."],
+      ["vikings", "Vikingové", "Kožešiny, kroužkové brnění a copy. Helma věže je palisáda z dubových klád."],
+      ["robots", "Roboti", "Svítí jim oči i meče. A nikdy neřeknou ani slovo."],
+      ["legends", "Řecké báje", "Věž je Minotaurus, jezdec má křídla Pegasa a král bojuje bleskem."]
+    ],
     "cinema": "Sedm způsobů, jak opustit šachovnici",
     "cinema_more": "Ve filmovém režimu nikdo jen tak nespadne. Každá figura umí dva různé konce. Tady je šest ze sedmi. Film můžete kdykoli přeskočit. V některých se obraz zableskne.",
     "storm": "Bouře",
