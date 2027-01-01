@@ -27,7 +27,7 @@ A double click opens `.pawntale` files on every system. For PGN files the app is
 1. Set the new version in `Cargo.toml` and describe the changes in `CHANGELOG.md`.
 2. Try it without publishing anything: start the workflow **Release** by hand (`gh workflow run release.yml`). It builds and tests everything, unsigned.
 3. Tag the commit with the version and push the tag, for example `git tag v1.0.0 && git push origin v1.0.0`. Only administrators of the repository can do this.
-4. The two signing jobs wait for a person: open the run, **Review deployments**, **signing**, **Approve and deploy**. Approve only a tag that you know about.
+4. The two signing jobs wait for a person: open the run, **Review deployments**, **signing**, **Approve and deploy**. Approve only a tag that you know about. If one of them fails because of a broken download, `gh run rerun <run> --failed` repeats only that job, and it needs the approval again.
 5. The workflow installs the signed packages, tries them, and makes a draft of the release. Download the files, compare the checksums (`shasum -a 256 -c <file>.sha256`), and publish the draft.
 6. Publish the [website](../site/README.md) again, so that it shows the new version.
 
